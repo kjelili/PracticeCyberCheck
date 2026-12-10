@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PracticeSecure Check – cyber readiness self-assessment for GP practices</title>
+<meta name="description" content="Free self-assessment for UK GP practices against the five Cyber Essentials controls and the Data Security and Protection Toolkit standards. Get a score, a gap list and a PDF action plan. No data leaves your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%231e3a5f'/%3E%3Cpath d='m10.5 16 4 4 7-8' stroke='%2334d399' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#14202e; --muted:#566476; --line:#d8dee6; --bg:#f5f7fa; --card:#fff;
+  --brand:#1e3a5f; --brand-2:#2c5282; --accent:#0f9d76;
+  --red:#b42318; --red-bg:#fdecea; --amber:#a15c07; --amber-bg:#fff4e0; --green:#0a7a55; --green-bg:#e6f6ef;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:16px}
+a{color:var(--brand-2)}
+:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:10}
+header.top{background:var(--brand);color:#fff}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem}
+.top nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.top nav button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:.9rem;cursor:pointer}
+.top nav button:hover{background:rgba(255,255,255,.1)}
+.hero{background:linear-gradient(160deg,var(--brand) 0%,var(--brand-2) 100%);color:#fff;padding:36px 0 44px}
+.hero h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.2;margin:0 0 10px}
+.hero p{max-width:640px;margin:0 0 8px;opacity:.92}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;font-size:.85rem}
+main{padding:24px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:1.25rem}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+label.f{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+input[type=text],input[type=date]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:700px){.grid3{grid-template-columns:1fr}}
+.progress{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.progress .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;font-size:.9rem}
+.bar{flex:1;height:8px;background:#e7ebf0;border-radius:99px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.sec-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:#e8eef6;color:var(--brand-2)}
+.tag.dspt{background:#efe9f8;color:#5b3a99}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-of-type{border-top:0}
+.q-text{font-weight:600;margin:0 0 2px}
+.q-help{color:var(--muted);font-size:.9rem;margin:0 0 8px}
+.crit{display:inline-block;font-size:.72rem;font-weight:700;color:var(--red);background:var(--red-bg);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.opts{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
+.opts legend{position:absolute;left:-9999px}
+.opts label{position:relative;cursor:pointer}
+.opts input{position:absolute;opacity:0;width:1px;height:1px}
+.opts span{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;font-size:.9rem;background:#fff;min-width:64px;text-align:center}
+.opts input:focus-visible+span{outline:3px solid #f5b301;outline-offset:2px}
+.opts input:checked+span{color:#fff;border-color:transparent}
+.opts input[value=yes]:checked+span{background:var(--green)}
+.opts input[value=partly]:checked+span{background:var(--amber)}
+.opts input[value=no]:checked+span{background:var(--red)}
+.opts input[value=unsure]:checked+span{background:#6b7280}
+.opts input[value=na]:checked+span{background:#94a3b8}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#fff}
+.btn.secondary{background:#fff;color:var(--brand);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.notice{border-left:4px solid var(--brand-2);background:#eef3f9;padding:12px 14px;border-radius:8px;font-size:.92rem}
+.notice.warn{border-color:var(--amber);background:var(--amber-bg)}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:700px){.scores{grid-template-columns:1fr}}
+.score{border:1px solid var(--line);border-radius:var(--radius);padding:16px;text-align:center}
+.score .n{font-size:2.4rem;font-weight:800;line-height:1}
+.score .l{color:var(--muted);font-size:.9rem;margin-top:4px}
+.band{display:inline-block;margin-top:8px;font-weight:700;font-size:.85rem;padding:3px 10px;border-radius:999px}
+.b-green{background:var(--green-bg);color:var(--green)}.b-amber{background:var(--amber-bg);color:var(--amber)}.b-red{background:var(--red-bg);color:var(--red)}
+table.secs{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+table.secs th,table.secs td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+table.secs td.num{text-align:right;white-space:nowrap}
+.mini{height:6px;background:#e7ebf0;border-radius:99px;overflow:hidden;min-width:80px}
+.mini>span{display:block;height:100%}
+@media (max-width:560px){table.secs th:nth-child(2),table.secs td:nth-child(2){display:none}}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#plan .sec-head,#plan h2{break-after:avoid;page-break-after:avoid}
+.gap{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;page-break-inside:avoid;break-inside:avoid}
+.gap .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.pri{font-size:.72rem;font-weight:800;text-transform:uppercase;padding:2px 8px;border-radius:6px}
+.p1{background:var(--red-bg);color:var(--red)}.p2{background:var(--amber-bg);color:var(--amber)}.p3{background:#e8eef6;color:var(--brand-2)}
+.gap .t{font-weight:600}
+.gap .a{margin:4px 0 0}
+.gap .r{color:var(--muted);font-size:.82rem;margin-top:4px}
+.owner{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.owner input{padding:6px 8px;font-size:.85rem}
+.print-only{display:none}
+footer{color:var(--muted);font-size:.85rem;padding:24px 0 40px;border-top:1px solid var(--line)}
+.hidden{display:none!important}
+@media print{
+  body{background:#fff;font-size:11pt}
+  header.top,.hero,.progress,.no-print,footer .no-print,#sections{display:none!important}
+  .print-only{display:block}
+  .card{border:0;padding:0;margin-bottom:12pt}
+  main{padding:0}
+  .gap{border:1px solid #bbb}
+  .owner input{border:0;border-bottom:1px solid #999;border-radius:0}
+  a{color:#000;text-decoration:none}
+  @page{margin:16mm}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <div class="logo" aria-label="PracticeSecure Check">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="#fff" opacity=".15"/><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="none" stroke="#fff" stroke-width="2"/><path d="m10.5 16 4 4 7-8" stroke="#34d399" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      PracticeSecure Check
+    </div>
+    <nav class="no-print" aria-label="Assessment file">
+      <button type="button" id="btnExport">Save to file</button>
+      <button type="button" id="btnImportTrigger">Open file</button>
+      <button type="button" id="btnReset">Start again</button>
+      <input type="file" id="fileImport" accept="application/json,.json" class="hidden">
+    </nav>
+  </div>
+</header>
+
+<section class="hero no-print">
+  <div class="wrap">
+    <h1>How ready is your GP practice for Cyber Essentials and the DSPT?</h1>
+    <p>Answer 33 plain-English questions in about 15 minutes. You get a readiness score, a prioritised list of gaps and a PDF action plan for your practice meeting.</p>
+    <p>Your answers stay in this browser. Nothing is sent to a server.</p>
+    <div class="pills"><span class="pill">Cyber Essentials v3.3 (Danzell)</span><span class="pill">DSPT – 10 data security standards</span><span class="pill">No sign-up</span><span class="pill">No patient data</span></div>
+  </div>
+</section>
+
+<div class="progress no-print" id="progress">
+  <div class="wrap"><span id="progressText">0 of 33 answered</span><div class="bar" aria-hidden="true"><span id="progressBar"></span></div><a href="#results" id="jumpResults">See results</a></div>
+</div>
+
+<main id="main">
+  <div class="wrap">
+    <div class="print-only" id="printHeader"></div>
+
+    <section class="card no-print" aria-labelledby="h-about">
+      <h2 id="h-about">About your practice</h2>
+      <p class="sub">Optional. These details only appear on your PDF action plan.</p>
+      <div class="grid3">
+        <div><label class="f" for="pName">Practice name</label><input type="text" id="pName" autocomplete="organization"></div>
+        <div><label class="f" for="pBy">Completed by</label><input type="text" id="pBy" autocomplete="name"></div>
+        <div><label class="f" for="pDate">Date</label><input type="date" id="pDate"></div>
+      </div>
+    </section>
+
+    <div class="notice no-print" style="margin-bottom:16px">For each question, answer for <strong>everything the practice is responsible for</strong>: desktops, laptops, phones and tablets used for practice work (including personally owned ones), servers, routers and cloud services. Hosted clinical systems are run by your supplier, but your logins to them still count. Choose <em>Not sure</em> rather than guessing. It is treated as a gap so it gets checked.</div>
+
+    <div id="sections"></div>
+
+    <section class="card" id="results" aria-labelledby="h-results" tabindex="-1">
+      <h2 id="h-results">Your results</h2>
+      <p class="sub no-print" id="resultsHint">Answer at least one question to see your results. Scores update as you go.</p>
+      <div id="resultsBody" class="hidden">
+        <div class="scores" id="scoreTiles"></div>
+        <div id="critBox" style="margin-top:14px"></div>
+        <h3 style="margin-top:18px">Score by area</h3>
+        <table class="secs" id="secTable"><thead><tr><th scope="col">Area</th><th scope="col">Progress</th><th scope="col" class="num">Score</th><th scope="col" class="num">Gaps</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section class="card" id="plan" aria-labelledby="h-plan">
+      <div class="sec-head">
+        <div><h2 id="h-plan">Action plan</h2><p class="sub">Gaps in priority order. Priority 1 items are automatic fails or mandatory requirements, so fix those first.</p></div>
+        <div class="actions no-print"><button type="button" class="btn" id="btnPdf">Download PDF action plan</button></div>
+      </div>
+      <p class="no-print" style="font-size:.88rem;color:var(--muted);margin-top:0">To save it as a PDF, choose <strong>Save as PDF</strong> as the printer in the print dialog. You can type owners and due dates below before printing.</p>
+      <div id="gapList"><p class="sub">No gaps yet. Answer the questions above.</p></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-next">
+      <h2 id="h-next">Next steps and official sources</h2>
+      <ul>
+        <li>Cyber Essentials standard: <a href="https://www.ncsc.gov.uk/cyberessentials/resources" rel="noopener" target="_blank">NCSC – Requirements for IT Infrastructure</a>. Certification bodies use the IASME question set: <a href="https://iasme.co.uk/cyber-essentials/" rel="noopener" target="_blank">IASME Cyber Essentials</a>.</li>
+        <li>Data Security and Protection Toolkit: <a href="https://www.dsptoolkit.nhs.uk/" rel="noopener" target="_blank">dsptoolkit.nhs.uk</a>. Practices submit every year and must reach <em>Standards Met</em>.</li>
+        <li>Your ICB's GP IT service and your Data Protection Officer service can supply evidence for many technical items, such as managed firewalls and NHSmail.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Important:</strong> PracticeSecure Check is an independent self-assessment aid. It is not Cyber Essentials certification and it does not submit anything to the DSPT. It is not affiliated with or endorsed by the NHS, NHS England, NCSC or IASME. Always check the current official requirements before you apply or submit.</p>
+    <p class="no-print">Saved progress is kept only in this browser on this device. Use <em>Save to file</em> to move it to another computer.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var W = {critical:3, high:2, medium:1};
+var SECTIONS = [
+ {id:"fw", fw:"ce", title:"Firewalls and internet gateways", intro:"Cyber Essentials control 1: stop unwanted traffic reaching your devices.", qs:[
+  {id:"fw1", w:"high", t:"Is every device that connects to the internet protected by a firewall? This includes laptops used at home.", h:"A boundary firewall or router firewall, a software firewall on each device, or both.", a:"Make sure every in-scope device sits behind a boundary firewall or has its software firewall switched on, including devices used for remote working.", r:"CE v3.3 – Firewalls"},
+  {id:"fw2", w:"critical", t:"Have default passwords on routers and firewalls been changed to strong, unique ones?", h:"Admin passwords printed on the device or set by the supplier count as defaults.", a:"Change every router and firewall admin password to a strong unique one (12+ characters) and record who holds it. Ask your ICB GP IT provider to confirm this for managed devices.", r:"CE v3.3 – Firewalls"},
+  {id:"fw3", w:"high", t:"Is the firewall's admin interface blocked from the internet, or protected by MFA or an IP allow list?", h:"", a:"Turn off remote administration from the internet, or protect it with multi-factor authentication or an IP allow list.", r:"CE v3.3 – Firewalls"},
+  {id:"fw4", w:"medium", t:"Are inbound firewall rules written down and approved, with unused rules removed?", h:"Each open port should have a business reason someone signed off.", a:"Review the inbound rules, write down a business reason for each, and remove any that are not needed.", r:"CE v3.3 – Firewalls"},
+  {id:"fw5", w:"high", t:"Is the software firewall switched on for every desktop and laptop?", h:"For example, Windows Defender Firewall or the macOS firewall.", a:"Turn on the built-in software firewall on all desktops and laptops and lock the setting so users can't switch it off.", r:"CE v3.3 – Firewalls"}
+ ]},
+ {id:"sc", fw:"ce", title:"Secure configuration", intro:"Cyber Essentials control 2: remove what you don't need and lock down what you keep.", qs:[
+  {id:"sc1", w:"medium", t:"Have you removed or disabled user accounts, software and services you don't need?", h:"For example old staff accounts, trial software or unused remote-access tools.", a:"Audit installed software and accounts on every device. Remove anything unused, especially remote-access tools nobody is responsible for.", r:"CE v3.3 – Secure configuration"},
+  {id:"sc2", w:"critical", t:"Have default or easy-to-guess passwords been changed on all devices and software?", h:"Printers, Wi-Fi, door-entry systems and admin accounts included.", a:"Change all default passwords (Wi-Fi, printers, network storage, building systems) to strong unique passwords and store them in a password manager.", r:"CE v3.3 – Secure configuration"},
+  {id:"sc3", w:"medium", t:"Is auto-run switched off, so files from USB sticks and downloads can't run on their own?", h:"", a:"Disable auto-run and auto-play for removable media and network locations through Group Policy or device settings.", r:"CE v3.3 – Secure configuration"},
+  {id:"sc4", w:"high", t:"Do devices lock themselves and need a password, PIN or biometric to unlock, with protection against repeated guessing?", h:"For example, lock after 10 failed attempts or add a growing delay.", a:"Set screen lock on all devices, require a PIN, password or biometric, and turn on lockout or throttling after repeated failed attempts.", r:"CE v3.3 – Secure configuration"}
+ ]},
+ {id:"su", fw:"ce", title:"Security update management", intro:"Cyber Essentials control 3: keep everything supported and patched.", qs:[
+  {id:"su1", w:"critical", t:"Is all software and every operating system licensed and still supported by its maker?", h:"For example, Windows 10 is out of mainstream support. Unsupported items must be removed or isolated from the internet.", a:"List any unsupported operating systems and software. Upgrade, replace or isolate them from the internet before you apply. Unsupported software means an automatic fail.", r:"CE v3.3 – Security update management; DSPT standard 8"},
+  {id:"su2", w:"critical", t:"Are critical and high-risk security updates installed within 14 days of release?", h:"This includes operating systems, browsers, apps, router firmware and phones.", a:"Set up a patching process that installs critical and high-risk updates within 14 days, and keep a record. Missing the 14-day rule means an automatic fail.", r:"CE v3.3 – Security update management"},
+  {id:"su3", w:"medium", t:"Are automatic updates switched on wherever possible?", h:"", a:"Turn on automatic updates for operating systems, browsers and apps where possible. Use your managed update service for the rest.", r:"CE v3.3 – Security update management"}
+ ]},
+ {id:"ua", fw:"ce", title:"User access control", intro:"Cyber Essentials control 4: the right people, the right access, with strong sign-in.", qs:[
+  {id:"ua1", w:"high", t:"Does every person have their own named account, with no shared logins?", h:"Shared reception or 'admin' logins count as shared.", a:"Replace shared logins with named accounts so every action can be traced to one person.", r:"CE v3.3 – User access control; DSPT standard 4"},
+  {id:"ua2", w:"critical", t:"Are admin accounts used only for admin tasks, never for email or browsing?", h:"Staff who need admin rights should have a separate everyday account.", a:"Give admin users a separate standard account for daily work. Remove admin rights from anyone who doesn't need them.", r:"CE v3.3 – User access control"},
+  {id:"ua3", w:"critical", t:"Is multi-factor authentication (MFA) on for every cloud service that offers it?", h:"For example email, Microsoft 365, online consultation and messaging tools, and supplier portals.", a:"Turn on MFA for every user on every cloud service that supports it. Under the Danzell question set, missing MFA on any cloud service is an automatic fail.", r:"CE v3.3 – User access control (cloud services and MFA)"},
+  {id:"ua4", w:"high", t:"Are leavers' accounts and smartcards disabled promptly?", h:"Ideally on their last working day, using a written leaver checklist.", a:"Add account and smartcard removal to your leaver checklist and check it every month against the staff list.", r:"CE v3.3 – User access control; DSPT standard 4"},
+  {id:"ua5", w:"medium", t:"Are passwords strong: at least 12 characters, or at least 8 with MFA, and never common passwords?", h:"Encourage three random words and a password manager.", a:"Set a password policy (12+ characters, or 8+ with MFA), block common passwords and promote a password manager.", r:"CE v3.3 – User access control"}
+ ]},
+ {id:"mp", fw:"ce", title:"Malware protection", intro:"Cyber Essentials control 5: stop malicious software running.", qs:[
+  {id:"mp1", w:"critical", t:"Is anti-malware software active and kept up to date on every device, or is application allow-listing in place?", h:"", a:"Make sure anti-malware (for example Microsoft Defender) is on, updating and centrally monitored on every device, or use application allow-listing.", r:"CE v3.3 – Malware protection"},
+  {id:"mp2", w:"medium", t:"Does it scan files when they're opened and block known malicious websites?", h:"", a:"Turn on on-access scanning and web protection so known malicious sites are blocked.", r:"CE v3.3 – Malware protection"}
+ ]},
+ {id:"d1", fw:"dspt", title:"Data and governance (DSPT standards 1, 2 and 5)", intro:"Who is accountable, what data you hold and how you review risk.", qs:[
+  {id:"d1a", w:"high", t:"Do you have a named Data Protection Officer, Caldicott Guardian and senior lead for information risk?", h:"", a:"Name your DPO (often provided by your ICB), Caldicott Guardian and senior information risk lead, and record them in the DSPT.", r:"DSPT standard 1"},
+  {id:"d1b", w:"high", t:"Is your information asset register or record of processing up to date?", h:"What data you hold, where it is, who can access it and the legal basis.", a:"Update your information asset register and record of processing, and review them at least once a year.", r:"DSPT standard 1"},
+  {id:"d1c", w:"high", t:"Is a current privacy notice published on your website and in the practice?", h:"", a:"Publish an up-to-date privacy notice. Your ICB or DPO service usually provides a GP template.", r:"DSPT standard 1"},
+  {id:"d1d", w:"medium", t:"Have all staff signed confidentiality and acceptable-use agreements?", h:"Locums, students and volunteers included.", a:"Make sure everyone, including locums and temporary staff, has signed confidentiality and acceptable-use agreements, and keep the records.", r:"DSPT standard 2"},
+  {id:"d1e", w:"medium", t:"Are data security risks reviewed at least once a year, with actions tracked?", h:"", a:"Hold an annual data security risk review, record the risks and track actions to completion.", r:"DSPT standard 5"}
+ ]},
+ {id:"d2", fw:"dspt", title:"People and access (DSPT standards 3 and 4)", intro:"Training and controlling who can see what.", qs:[
+  {id:"d2a", w:"critical", t:"Have at least 95% of staff completed data security awareness training in the last 12 months?", h:"", a:"Get at least 95% of staff through data security awareness training in the 12 months before you submit, and keep completion records.", r:"DSPT standard 3"},
+  {id:"d2b", w:"high", t:"Is access to the clinical system and smartcard roles set by job role and reviewed regularly?", h:"", a:"Check that clinical system and smartcard roles match each person's job, remove excess access and review at least once a year.", r:"DSPT standard 4"},
+  {id:"d2c", w:"medium", t:"Have staff been taught to spot phishing, and do they know how to report a suspicious email?", h:"", a:"Run short phishing awareness sessions and make sure everyone knows how to report suspicious emails, for example through NHSmail's spam reporting.", r:"DSPT standard 3; standard 9"}
+ ]},
+ {id:"d3", fw:"dspt", title:"Incidents and continuity (DSPT standards 6 and 7)", intro:"Being ready when something goes wrong.", qs:[
+  {id:"d3a", w:"high", t:"Do staff know how to report a data security incident, and do you know which incidents must be reported within 72 hours?", h:"", a:"Write a one-page incident procedure. Include reporting serious incidents through the DSPT incident tool within 72 hours where required.", r:"DSPT standard 6"},
+  {id:"d3b", w:"high", t:"Do you have a business continuity plan for losing the clinical system, phones or internet, tested in the last 12 months?", h:"For example, a tabletop exercise.", a:"Write or refresh your business continuity plan for losing IT, phones or internet, and test it with a 30-minute tabletop exercise.", r:"DSPT standard 7"},
+  {id:"d3c", w:"critical", t:"Are locally held files backed up, with a copy kept offline or immutable, and has a restore been tested?", h:"For example, shared drives and documents not held in the hosted clinical system.", a:"Back up all locally held data, keep at least one copy offline or immutable, and test a restore. Record the date and result.", r:"DSPT standard 7"}
+ ]},
+ {id:"d4", fw:"dspt", title:"Technology and suppliers (DSPT standards 8, 9 and 10)", intro:"Knowing your kit, protecting it and holding suppliers to account.", qs:[
+  {id:"d4a", w:"high", t:"Do you keep an up-to-date list of all hardware and software?", h:"", a:"Build a hardware and software inventory (device, owner, operating system, version, support end date) and review it every quarter.", r:"DSPT standard 8"},
+  {id:"d4b", w:"high", t:"Are laptops and removable media encrypted, or is removable media blocked?", h:"", a:"Encrypt all laptops (for example with BitLocker), and block or encrypt USB storage.", r:"DSPT standard 9"},
+  {id:"d4c", w:"medium", t:"Do IT and data supplier contracts include data security terms, and have you checked suppliers' certifications?", h:"For example, Cyber Essentials or their own DSPT status.", a:"List your IT and data suppliers, check their contracts include data security and protection clauses, and record their Cyber Essentials or DSPT status.", r:"DSPT standard 10"}
+ ]}
+];
+var ANS = [{v:"yes",l:"Yes"},{v:"partly",l:"Partly"},{v:"no",l:"No"},{v:"unsure",l:"Not sure"},{v:"na",l:"N/A"}];
+var VAL = {yes:1, partly:0.5, no:0, unsure:0};
+var KEY = "practicesecure-check-v1";
+var TOTAL = SECTIONS.reduce(function(n,s){return n+s.qs.length;},0);
+var state = {answers:{}, owners:{}, meta:{}};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function load(){try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(d&&typeof d==="object"){state.answers=d.answers||{};state.owners=d.owners||{};state.meta=d.meta||{};}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+function renderSections(){
+  var host=document.getElementById("sections"), html="";
+  SECTIONS.forEach(function(s,si){
+    html+='<section class="card" aria-labelledby="h-'+s.id+'"><div class="sec-head"><div><span class="tag'+(s.fw==="dspt"?" dspt":"")+'">'+(s.fw==="ce"?"Cyber Essentials":"DSPT")+'</span><h2 id="h-'+s.id+'" style="margin-top:6px">'+(si+1)+'. '+esc(s.title)+'</h2><p class="sub">'+esc(s.intro)+'</p></div></div>';
+    s.qs.forEach(function(q){
+      html+='<div class="q"><p class="q-text" id="qt-'+q.id+'">'+esc(q.t)+(q.w==="critical"?'<span class="crit" title="Automatic fail or mandatory requirement">Priority 1</span>':'')+'</p>'+(q.h?'<p class="q-help">'+esc(q.h)+'</p>':'')+'<fieldset class="opts" aria-labelledby="qt-'+q.id+'"><legend>'+esc(q.t)+'</legend>';
+      ANS.forEach(function(a){html+='<label><input type="radio" name="'+q.id+'" value="'+a.v+'"'+(state.answers[q.id]===a.v?" checked":"")+'><span>'+a.l+'</span></label>';});
+      html+='</fieldset></div>';
+    });
+    html+='</section>';
+  });
+  host.innerHTML=html;
+  host.addEventListener("change",function(e){var t=e.target;if(t&&t.type==="radio"){state.answers[t.name]=t.value;save();update();}});
+}
+
+function compute(){
+  var res={sections:[],ce:{got:0,max:0},dspt:{got:0,max:0},all:{got:0,max:0},answered:0,gaps:[],critGaps:0};
+  SECTIONS.forEach(function(s){
+    var sg={s:s,got:0,max:0,gaps:0,answered:0};
+    s.qs.forEach(function(q){
+      var a=state.answers[q.id]; if(!a) return;
+      res.answered++; sg.answered++;
+      if(a==="na") return;
+      var w=W[q.w], v=VAL[a]*w;
+      sg.got+=v; sg.max+=w; res[s.fw].got+=v; res[s.fw].max+=w; res.all.got+=v; res.all.max+=w;
+      if(a!=="yes"){
+        sg.gaps++;
+        var p = q.w==="critical"?1:(q.w==="high"?2:3);
+        if(p===1) res.critGaps++;
+        res.gaps.push({q:q,s:s,a:a,p:p});
+      }
+    });
+    res.sections.push(sg);
+  });
+  res.gaps.sort(function(x,y){return x.p-y.p || (x.a==="partly")-(y.a==="partly");});
+  return res;
+}
+function pct(o){return o.max?Math.round(o.got/o.max*100):null;}
+function band(p,crit){
+  if(p===null) return {c:"b-amber",l:"Not started"};
+  if(crit>0) return {c:"b-red",l:"Not ready: Priority 1 gaps"};
+  if(p>=85) return {c:"b-green",l:"Ready"};
+  if(p>=60) return {c:"b-amber",l:"Nearly there"};
+  return {c:"b-red",l:"Significant gaps"};
+}
+function colour(p){return p===null?"#cbd5e1":(p>=85?"var(--green)":(p>=60?"var(--amber)":"var(--red)"));}
+var labels={partly:"Partly",no:"No",unsure:"Not sure"};
+
+function update(){
+  var r=compute();
+  document.getElementById("progressText").textContent=r.answered+" of "+TOTAL+" answered";
+  document.getElementById("progressBar").style.width=(r.answered/TOTAL*100)+"%";
+  var has=r.answered>0;
+  document.getElementById("resultsHint").classList.toggle("hidden",has);
+  document.getElementById("resultsBody").classList.toggle("hidden",!has);
+  var ceCrit=r.gaps.filter(function(g){return g.p===1&&g.s.fw==="ce";}).length;
+  var dsCrit=r.gaps.filter(function(g){return g.p===1&&g.s.fw==="dspt";}).length;
+  var tiles=[["Overall readiness",pct(r.all),r.critGaps],["Cyber Essentials",pct(r.ce),ceCrit],["DSPT standards",pct(r.dspt),dsCrit]];
+  document.getElementById("scoreTiles").innerHTML=tiles.map(function(t){var b=band(t[1],t[2]);return '<div class="score"><div class="n" style="color:'+colour(t[2]>0?0:t[1])+'">'+(t[1]===null?"–":t[1]+"%")+'</div><div class="l">'+t[0]+'</div><span class="band '+b.c+'">'+b.l+'</span></div>';}).join("");
+  var unanswered=TOTAL-r.answered;
+  var cb="";
+  if(r.critGaps>0) cb='<div class="notice warn"><strong>'+r.critGaps+' Priority 1 gap'+(r.critGaps>1?"s":"")+'.</strong> Each is an automatic fail for Cyber Essentials or a mandatory DSPT requirement. Fix these before you apply or submit, whatever your percentage score.</div>';
+  else if(has) cb='<div class="notice">No Priority 1 gaps among your answers so far. Work through the remaining gaps and keep evidence, such as screenshots, policies and training records, ready for your assessor or DSPT submission.</div>';
+  if(unanswered>0&&has) cb+='<p class="sub" style="margin-top:8px">'+unanswered+' question'+(unanswered>1?"s":"")+' still unanswered. Scores only count answered questions.</p>';
+  document.getElementById("critBox").innerHTML=cb;
+  document.querySelector("#secTable tbody").innerHTML=r.sections.map(function(sg){var p=pct(sg);return '<tr><td>'+esc(sg.s.title)+'</td><td><div class="mini"><span style="width:'+(p||0)+'%;background:'+colour(p)+'"></span></div></td><td class="num">'+(p===null?"–":p+"%")+'</td><td class="num">'+sg.gaps+'</td></tr>';}).join("");
+  var gl=document.getElementById("gapList");
+  if(!r.gaps.length){gl.innerHTML='<p class="sub">'+(has?"No gaps among your answers. Well done.":"No gaps yet. Answer the questions above.")+'</p>';}
+  else{
+    gl.innerHTML=r.gaps.map(function(g,i){var o=state.owners[g.q.id]||{};return '<div class="gap"><div class="h"><span class="pri p'+g.p+'">Priority '+g.p+'</span><span class="tag'+(g.s.fw==="dspt"?" dspt":"")+'">'+(g.s.fw==="ce"?"Cyber Essentials":"DSPT")+'</span><span style="color:var(--muted);font-size:.85rem">Your answer: '+labels[g.a]+'</span></div><div class="t">'+(i+1)+'. '+esc(g.q.t)+'</div><p class="a"><strong>Action:</strong> '+esc(g.q.a)+'</p><div class="r">Reference: '+esc(g.q.r)+'</div><div class="owner"><input type="text" aria-label="Owner for action '+(i+1)+'" placeholder="Owner" data-o="'+g.q.id+'" data-k="who" value="'+esc(o.who)+'"><input type="text" aria-label="Due date for action '+(i+1)+'" placeholder="Due by" data-o="'+g.q.id+'" data-k="due" value="'+esc(o.due)+'"></div></div>';}).join("");
+  }
+  renderPrintHeader(r);
+}
+function renderPrintHeader(r){
+  var m=state.meta, d=m.date?new Date(m.date+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("printHeader").innerHTML='<h1 style="margin:0 0 4px;font-size:18pt">Cyber and data security action plan</h1><p style="margin:0 0 2pt"><strong>'+esc(m.name||"GP practice")+'</strong>'+(m.by?" · completed by "+esc(m.by):"")+' · '+esc(d)+'</p><p style="margin:0 0 12pt;color:#555">Self-assessment against Cyber Essentials v3.3 and the DSPT data security standards. '+r.answered+' of '+TOTAL+' questions answered. Produced with PracticeSecure Check. This is not a certification.</p>';
+}
+
+function bindMeta(){
+  ["pName","pBy","pDate"].forEach(function(id){
+    var k={pName:"name",pBy:"by",pDate:"date"}[id], el=document.getElementById(id);
+    el.value=state.meta[k]||(id==="pDate"?new Date().toISOString().slice(0,10):"");
+    if(id==="pDate"&&!state.meta.date) state.meta.date=el.value;
+    el.addEventListener("input",function(){state.meta[k]=el.value;save();renderPrintHeader(compute());});
+  });
+}
+document.getElementById("gapList").addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.o){var o=state.owners[t.dataset.o]||(state.owners[t.dataset.o]={});o[t.dataset.k]=t.value;save();}});
+document.getElementById("btnPdf").addEventListener("click",function(){renderPrintHeader(compute());window.print();});
+document.getElementById("btnReset").addEventListener("click",function(){if(window.confirm("Clear all answers and start again? This can't be undone unless you saved to a file.")){state={answers:{},owners:{},meta:{}};save();location.reload();}});
+document.getElementById("btnExport").addEventListener("click",function(){
+  var blob=new Blob([JSON.stringify({app:"practicesecure-check",version:1,saved:new Date().toISOString(),data:state},null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="practicesecure-check-"+(state.meta.name||"assessment").replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+});
+document.getElementById("btnImportTrigger").addEventListener("click",function(){document.getElementById("fileImport").click();});
+document.getElementById("fileImport").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){try{var d=JSON.parse(rd.result);if(!d||d.app!=="practicesecure-check"||!d.data) throw new Error("bad");
+    var clean={answers:{},owners:{},meta:{}}, valid={};SECTIONS.forEach(function(s){s.qs.forEach(function(q){valid[q.id]=1;});});
+    Object.keys(d.data.answers||{}).forEach(function(k){var v=d.data.answers[k];if(valid[k]&&/^(yes|partly|no|unsure|na)$/.test(v))clean.answers[k]=v;});
+    Object.keys(d.data.owners||{}).forEach(function(k){if(valid[k]){var o=d.data.owners[k]||{};clean.owners[k]={who:String(o.who||"").slice(0,120),due:String(o.due||"").slice(0,60)};}});
+    var m=d.data.meta||{};clean.meta={name:String(m.name||"").slice(0,200),by:String(m.by||"").slice(0,200),date:/^\d{4}-\d{2}-\d{2}$/.test(m.date||"")?m.date:""};
+    state=clean;save();location.reload();
+  }catch(err){window.alert("That file couldn't be opened. Choose a file saved from PracticeSecure Check.");}};
+  rd.readAsText(f);
+});
+
+load(); renderSections(); bindMeta(); update();
+})();
+</script>
+</body>
+</html>
