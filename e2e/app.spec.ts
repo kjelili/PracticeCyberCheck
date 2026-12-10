@@ -1,0 +1,62 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+
+const axe = (page: import('@playwright/test').Page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+})
+
+test('home page has no accessibility violations', async ({ page }) => {
+  const r = await axe(page).analyze()
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+})
+
+test('answering updates scores, gaps and survives reload', async ({ page }) => {
+  await page.getByRole('group', { name: /multi-factor authentication/i }).getByText('No', { exact: true }).click()
+  await page.getByRole('group', { name: /Is every device that connects/i }).getByText('Yes', { exact: true }).click()
+  await expect(page.getByText('2 of 33 answered')).toBeVisible()
+  await expect(page.getByText(/1 Priority 1 gap\./)).toBeVisible()
+  await page.getByLabel('Owner for action 1').fill('Practice manager')
+  await page.reload()
+  await expect(page.getByText('2 of 33 answered')).toBeVisible()
+  await expect(page.getByLabel('Owner for action 1')).toHaveValue('Practice manager')
+  const r = await axe(page).analyze()
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+})
+
+test('downloads a PDF action plan', async ({ page }) => {
+  await page.getByLabel('Practice name').fill('Riverside Surgery')
+  await page.getByRole('group', { name: /14 days of release/i }).getByText('No', { exact: true }).click()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF action plan' }).click()])
+  expect(dl.suggestedFilename()).toMatch(/^action-plan-riverside-surgery-\d{4}-\d{2}-\d{2}\.pdf$/)
+})
+
+test('save to file and reopen', async ({ page }) => {
+  await page.getByRole('group', { name: /anti-malware software active/i }).getByText('Partly', { exact: true }).click()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save to file' }).click()])
+  const path = await dl.path()
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await page.getByRole('button', { name: 'Clear everything' }).click()
+  await expect(page.getByText('0 of 33 answered')).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles(path!)
+  await expect(page.getByText('1 of 33 answered')).toBeVisible()
+})
+
+test('rejects a bad file without losing answers', async ({ page }) => {
+  await page.getByRole('group', { name: /anti-malware software active/i }).getByText('Yes', { exact: true }).click()
+  await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"evil"}') })
+  await expect(page.getByText(/couldn't be opened/)).toBeVisible()
+  await expect(page.getByText('1 of 33 answered')).toBeVisible()
+})
+
+for (const [hash, heading] of [['#privacy', 'Privacy notice'], ['#accessibility', 'Accessibility statement']]) {
+  test(`${heading} page is accessible`, async ({ page }) => {
+    await page.goto('/' + hash)
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+    const r = await axe(page).analyze()
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  })
+}
