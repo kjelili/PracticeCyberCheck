@@ -19,9 +19,9 @@ export interface Section {
 }
 
 export const QUESTION_SET = {
-  version: '2026.1',
+  version: '2026.2',
   basis: 'Cyber Essentials Requirements for IT Infrastructure v3.3 (Danzell, April 2026) and DSPT data security standards',
-  reviewed: '2026-12-10',
+  reviewed: '2026-12-14',
 }
 
 export const SECTIONS: Section[] = [

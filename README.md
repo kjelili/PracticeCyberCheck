@@ -6,6 +6,9 @@ A cyber readiness self-assessment for UK GP practices, covering the five **Cyber
 - 33 questions, each weighted Priority 1, 2 or 3. Priority 1 covers automatic fails and mandatory items, such as MFA on cloud services, the 14-day patching rule, unsupported software, the 95% training target and offline backups.
 - Gives an overall score, a Cyber Essentials score, a DSPT score and a score for each area. Any Priority 1 gap blocks a "Ready" result.
 - Produces a prioritised action plan with owner and due-date fields, and generates a branded **PDF action plan** (jsPDF).
+- **Evidence notes:** each question shows what good evidence looks like, plus a field for where the practice keeps it. Notes appear in the action plan and a PDF **evidence register**.
+- **Exact DSPT links:** each question is linked to the matching DSPT 2026-27 (v9) evidence items for GP practices (category 4), with their mandatory status, from NHS England's official spreadsheet. The app and the PDF also list the mandatory DSPT items this check doesn't cover.
+- **Reassessment tracking:** saves dated snapshots (the last 12 are kept), compares current answers with any snapshot (score changes, gaps closed, new, improved or worse), and adds a progress summary to the PDF.
 - Lets you save an assessment to a file and reopen it. Imported files are validated and sanitised.
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies, no analytics and no patient data. A strict CSP is set in `vercel.json`.
@@ -26,6 +29,9 @@ npx playwright install chromium; if ($?) { npm run test:e2e }
 
 ## Structure
 - `src/data/questions.ts`: the versioned question set. **Review it every April** when Cyber Essentials updates.
+- `src/data/evidence.ts`: evidence guidance and DSPT item links for each question.
+- `src/data/dsptItems.ts`: the official GP DSPT evidence items. **Regenerate this each toolkit year** from the NHS England spreadsheet.
+- `src/lib/compare.ts`: snapshot comparison.
 - `src/lib/scoring.ts`: pure scoring logic, fully unit-tested.
 - `src/lib/storage.ts`: local storage and file import/export, with input sanitising.
 - `src/lib/pdf.ts`: the PDF action plan.

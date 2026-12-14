@@ -24,3 +24,26 @@ describe('pdf', () => {
     expect(formatDate('2026-12-10')).toBe('10 December 2026')
   })
 })
+
+describe('pdf with evidence and progress', () => {
+  it('adds an evidence register and progress summary', async () => {
+    const { addSnapshot } = await import('./storage')
+    let s = emptyState(); s.meta.date = '2026-12-14'
+    for (const q of ALL_QUESTIONS) s.answers[q.id] = 'no'
+    s = addSnapshot(s, 'Baseline').state
+    for (const q of ALL_QUESTIONS.slice(0, 10)) s.answers[q.id] = 'yes'
+    s.evidence.fw1 = 'Shared drive > IG > Firewall'
+    const withBase = buildActionPlan(s, compute(s.answers), s.snapshots[0])
+    const without = buildActionPlan({ ...s, answers: {} }, compute({}))
+    expect(withBase.getNumberOfPages()).toBeGreaterThan(without.getNumberOfPages())
+  })
+})
+
+describe('pdfSafe', () => {
+  it('keeps Windows-1252 text and folds or replaces the rest', async () => {
+    const { pdfSafe } = await import('./pdf')
+    expect(pdfSafe('Café – “quoted” £5 · ±0')).toBe('Café – “quoted” £5 · ±0')
+    expect(pdfSafe('−5')).toBe('-5')
+    expect(pdfSafe('Łódź 診療所 🙂')).toBe('?ódz ??? ?')
+  })
+})

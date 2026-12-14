@@ -97,3 +97,29 @@ footer { color: var(--muted); font-size: .85rem; padding: 24px 0 40px; border-to
 .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .92rem; max-width: calc(100% - 32px) }
 .toast:empty { display: none }
 .gaps { margin-top: 12px }
+.ev { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 6px }
+.ev summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--brand-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 32px }
+.ev-ok { font-size: .72rem; font-weight: 700; color: var(--green); background: var(--green-bg); border-radius: 5px; padding: 1px 6px }
+.ev-std { font-weight: 400; color: var(--muted); font-size: .8rem }
+.ev-hint { font-size: .88rem; background: #f3f6fa; border-radius: 8px; padding: 8px 10px; margin: 8px 0 }
+.ev-note { color: var(--muted); font-size: .8rem; margin: 4px 0 0 }
+textarea { width: 100%; padding: 8px 10px; border: 1px solid #9aa6b5; border-radius: 8px; font: inherit; font-size: 16px; resize: vertical; color: var(--ink) }
+select { padding: 10px 12px; border: 1px solid #9aa6b5; border-radius: 8px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); max-width: 100% }
+.snap-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap }
+.snap-form > div { flex: 1 1 240px }
+.snaps { list-style: none; padding: 0; margin: 0 }
+.snaps li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+.snaps .sn { flex: 1 1 200px; font-weight: 600 }
+.snaps .sp { color: var(--muted); white-space: nowrap }
+.link { border: 0; background: none; font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; color: var(--brand-2); min-height: 40px; padding: 0 4px }
+.link.danger { color: var(--red) }
+.cmp { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px }
+.cmp-head { display: flex; flex-direction: column; gap: 4px; max-width: 420px }
+.score .n.up { color: var(--green) } .score .n.down { color: var(--red) }
+.cmp-sum { font-size: .92rem }
+.chg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px }
+.chg summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center }
+.chg.good summary { color: var(--green) } .chg.bad summary { color: var(--red) }
+.chg ul { margin: 6px 0 4px; padding-left: 0; list-style: none }
+.chg li { padding: 5px 0; border-top: 1px solid var(--line); font-size: .9rem }
+.chg .was { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px }

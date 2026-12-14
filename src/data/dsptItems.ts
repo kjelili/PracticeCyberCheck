@@ -1,0 +1,60 @@
+/**
+ * DSPT 2026-27 (v9) evidence items for GP practices (category 4).
+ * Source: NHS England, 'Version9_26-27 CAT2 Cat3 and CAT4 v1.1.xlsx', dsptoolkit.nhs.uk/News/169.
+ * Generated from the official spreadsheet. Regenerate each toolkit year; don't hand-edit.
+ */
+export interface DsptItem { ref: string; mandatory: boolean; text: string }
+
+export const DSPT_GP_ITEMS: DsptItem[] = [
+  { ref: "1.1.1", mandatory: true, text: "What is your organisation's Information Commissioner's Office (ICO) registration number?" },
+  { ref: "1.1.2", mandatory: true, text: "Does your organisation maintain an up to date information asset register (IAR) and a record of processing activities (ROPA) and review this regularly?" },
+  { ref: "1.1.3", mandatory: true, text: "Does your organisation maintain an up-to-date privacy notice that clearly explains how information is used?" },
+  { ref: "1.1.5", mandatory: true, text: "Your organisation's approach to security is owned and directed by senior responsible individuals, with regular discussions driven by individuals who have overall accountability for security." },
+  { ref: "1.1.6", mandatory: false, text: "Your organisation has reviewed how it asks for and records consent to share personal data." },
+  { ref: "1.2.4", mandatory: true, text: "Is your organisation compliant with the national data opt-out policy?" },
+  { ref: "1.3.1", mandatory: true, text: "Does your organisation maintain up-to-date data protection and cyber security policies aligned with best practice and national guidance?" },
+  { ref: "1.3.2", mandatory: true, text: "Does your organisation monitor your own compliance with data protection policies and regularly review the effectiveness of data handling and security controls?" },
+  { ref: "1.3.6", mandatory: false, text: "What are the top three data and cyber security risks in your organisation and how does it plan to reduce those risks?" },
+  { ref: "1.3.8", mandatory: false, text: "Does your organisation's data protection policy describe how you identify and minimise risks to personal data when introducing, or changing, a process or starting a new project involving personal data?" },
+  { ref: "1.3.13", mandatory: true, text: "Briefly describe the physical controls your buildings have that prevent unauthorised access to personal data." },
+  { ref: "1.3.15", mandatory: false, text: "Where staff or contractors take devices (with access to identifiable patient/service user information, NHSmail, or NHS systems) outside the UK, are the associated security risks formally managed and documented by you (or the issuing) organisation?" },
+  { ref: "1.4.1", mandatory: true, text: "Does your organisation have a timetable which sets out how long you retain records for?" },
+  { ref: "1.4.3", mandatory: false, text: "If your organisation destroys any records or equipment that hold personal data or other data important to the delivery of care, how does it make sure that this is done securely?" },
+  { ref: "2.1.1", mandatory: true, text: "Does your organisation have an induction process that covers data security and protection, and cyber security?" },
+  { ref: "2.2.1", mandatory: true, text: "Do all employment contracts, and volunteer agreements, contain data security requirements?" },
+  { ref: "3.2.1", mandatory: true, text: "Have at least 95% of staff, directors, trustees and volunteers in your organisation completed training on data security and protection, and cyber security, in the last twelve months?" },
+  { ref: "4.1.1", mandatory: true, text: "Does your organisation have an up to date record of people and their roles?" },
+  { ref: "4.2.4", mandatory: true, text: "Does your organisation have a reliable way of removing or amending people's access to IT systems when they leave or change roles?" },
+  { ref: "4.3.1", mandatory: true, text: "Have all the administrators of your organisation's IT system(s) signed an agreement to hold them accountable to higher standards?" },
+  { ref: "4.4.1", mandatory: false, text: "The person with responsibility for IT confirms that IT administrator activities are logged and those logs are only accessible to appropriate personnel." },
+  { ref: "4.5.3", mandatory: true, text: "Multi-factor authentication is used on all remotely accessible user accounts on all systems, with exceptions only as approved by a relevant board or senior management." },
+  { ref: "5.1.1", mandatory: true, text: "If your organisation has had a data or a cyber security breach or near miss in the last year, has the organisation reviewed the process that may have allowed the breach to occur?" },
+  { ref: "5.2.1", mandatory: false, text: "Following identification of data protection or cyber security failures, are the actions to address problem processes, being monitored and assurance given to the senior team?" },
+  { ref: "6.1.1", mandatory: true, text: "Does your organisation have a system in place to report data breaches?" },
+  { ref: "6.1.2", mandatory: false, text: "If your organisation has had a data breach, were the management team notified, and did they approve the actions planned to minimise the risk of a recurrence?" },
+  { ref: "6.1.3", mandatory: true, text: "If your organisation has had a data breach, did you consider the risk to affected individuals and inform them where the risk was high?" },
+  { ref: "6.2.1", mandatory: true, text: "Do all the computers and other devices used across your organisation have antivirus/anti-malware software which is kept up to date?" },
+  { ref: "6.3.5", mandatory: false, text: "Have you had any repeat data security incidents within the organisation during the past twelve months?" },
+  { ref: "7.1.1", mandatory: true, text: "Do you have a digital asset register detailing your organisation's hardware and software, which is kept up to date?" },
+  { ref: "7.1.2", mandatory: true, text: "Does your organisation ensure its business continuity plan covers data and cyber security, and that it is regularly reviewed and tested?" },
+  { ref: "7.1.5", mandatory: false, text: "Your asset register prioritises assets according to their organisational importance, and includes dependencies (such as power, cooling, data, people etc.) that support the assets." },
+  { ref: "7.1.6", mandatory: false, text: "Assets (hardware, software and data) are owned and managed throughout their lifecycle." },
+  { ref: "7.1.7", mandatory: false, text: "Has your organisation tested or exercised its business continuity plan for a data or cyber incident within the last 12 months?" },
+  { ref: "7.3.2", mandatory: true, text: "Are all emergency contacts kept securely, separate from your computer, and are up-to-date?" },
+  { ref: "7.3.4", mandatory: true, text: "How does your organisation make sure that there are working backups of all important data and information?" },
+  { ref: "8.1.4", mandatory: false, text: "Are all the IT systems and the software used in your organisation still supported by the manufacturer or the risks are understood and managed?" },
+  { ref: "8.2.1", mandatory: false, text: "If your answer to 8.1.4 (on IT systems and software being supported by the manufacturer) was that software risks are being managed, please provide a document that summarises the risk of continuing to use each unsupported item, the reasons for doing so and a summary of the action your organisation is taking to minimise the risk." },
+  { ref: "8.3.1", mandatory: true, text: "How do you make sure that the latest software updates are downloaded and installed promptly?" },
+  { ref: "8.3.8", mandatory: false, text: "Your organisation is registered for and actively using the NCSC early warning service." },
+  { ref: "8.4.3", mandatory: false, text: "You identify and understand security vulnerabilities in your systems, such as through regular vulnerability testing." },
+  { ref: "9.1.1", mandatory: true, text: "Does your organisation make sure that the passwords of all networking components, such as a Wi-Fi router, have been changed from their original passwords?" },
+  { ref: "9.2.1", mandatory: false, text: "The annual IT penetration testing is scoped in negotiation between the Board/person with delegated responsibility for data security, business and testing team including a vulnerability scan and checking that all networking components have had their default passwords changed to a high strength password." },
+  { ref: "9.5.2", mandatory: true, text: "Are all laptops and tablets or removable devices that hold or allow access to personal data, encrypted?" },
+  { ref: "10.1.2", mandatory: true, text: "Does your organisation have a list of its suppliers that handle personal information, the products and services they deliver, and their contact details?" },
+  { ref: "10.2.1", mandatory: true, text: "Does your organisation assure that your IT system suppliers have robust cyber security arrangements?" },
+  { ref: "10.2.2", mandatory: false, text: "Contracts with all third parties that handle personal information are compliant with ICO guidance." },
+  { ref: "10.2.6", mandatory: false, text: "Does your organisation have appropriate information security policies and assurance in place to ensure that non-IT suppliers (for example, cleaning/facilities staff, contractors, HR or other back-office staff, or organisations renting space) do not have inappropriate access to information when working on your premises. Including controls over access to both physical and digital records, systems and sensitive areas. Where access to information is given, non-IT suppliers should have a contractual obligation to only use it for the purposes authorised by you." },
+  { ref: "10.2.7", mandatory: false, text: "If you or your suppliers process identifiable patient/ service user information outside the UK, have you appropriately risk-assessed the processing, and put relevant governance in place?" },
+]
+
+export const DSPT_BY_REF: Record<string, DsptItem> = Object.fromEntries(DSPT_GP_ITEMS.map((i) => [i.ref, i]))

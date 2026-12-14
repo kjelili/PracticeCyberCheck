@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SECTIONS, TOTAL_QUESTIONS, QUESTION_SET, type Answer } from './data/questions'
 import { ANSWER_LABEL, band, compute, frameworkName, pct, type Result } from './lib/scoring'
-import { emptyState, fromFile, loadState, saveState, toFile, type State } from './lib/storage'
+import { DSPT_VERSION, EVIDENCE, dsptLabel, uncoveredMandatory } from './data/evidence'
+import { compare, signed } from './lib/compare'
+import { addSnapshot, emptyState, fromFile, loadState, MAX_EVIDENCE, saveState, toFile, type Snapshot, type State } from './lib/storage'
 import { Privacy, AccessibilityStatement } from './pages'
 
 const OPTIONS: Answer[] = ['yes', 'partly', 'no', 'unsure', 'na']
@@ -24,9 +26,11 @@ export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash)
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
+  const [compareId, setCompareId] = useState<string>('')
   const resetRef = useRef<HTMLDialogElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const result = useMemo(() => compute(state.answers), [state.answers])
+  const baseline: Snapshot | undefined = state.snapshots.find((x) => x.id === compareId) ?? state.snapshots[state.snapshots.length - 1]
 
   useEffect(() => { saveState(state) }, [state])
   useEffect(() => {
@@ -44,12 +48,28 @@ export default function App() {
   const setOwner = (id: string, k: 'who' | 'due', v: string) =>
     setState((s) => ({ ...s, owners: { ...s.owners, [id]: { ...(s.owners[id] ?? { who: '', due: '' }), [k]: v } } }))
   const setMeta = (k: keyof State['meta'], v: string) => setState((s) => ({ ...s, meta: { ...s.meta, [k]: v } }))
+  const setEvidence = (id: string, v: string) => setState((s) => {
+    const evidence = { ...s.evidence }
+    if (v.trim()) evidence[id] = v.slice(0, MAX_EVIDENCE); else delete evidence[id]
+    return { ...s, evidence }
+  })
+  function saveSnapshot(label: string) {
+    const { state: next, dropped } = addSnapshot(state, label)
+    setState(next)
+    setCompareId('')
+    setToast(dropped ? `Snapshot saved. The oldest one (${dropped.date}) was removed to keep the last 12.` : 'Snapshot saved. Future changes will be compared with it.')
+  }
+  function deleteSnapshot(id: string) {
+    setState((s) => ({ ...s, snapshots: s.snapshots.filter((x) => x.id !== id) }))
+    if (compareId === id) setCompareId('')
+    setToast('Snapshot deleted.')
+  }
 
   async function makePdf() {
     setBusy(true)
     try {
       const { buildActionPlan, pdfFileName } = await import('./lib/pdf')
-      const doc = buildActionPlan(state, result)
+      const doc = buildActionPlan(state, result, baseline)
       download(pdfFileName(state), doc.output('blob'))
       setToast('Action plan downloaded.')
     } catch {
@@ -137,12 +157,21 @@ export default function App() {
                         </label>
                       ))}
                     </div>
+                    <details className="ev">
+                      <summary>Evidence{state.evidence[q.id] ? <span className="ev-ok">Noted</span> : null}<span className="ev-std">{dsptLabel(q.id)}</span></summary>
+                      <p className="ev-hint"><strong>Good evidence:</strong> {EVIDENCE[q.id]?.ev}</p>
+                      <label className="f" htmlFor={`ev-${q.id}`}>Where is your evidence? (optional)</label>
+                      <textarea id={`ev-${q.id}`} rows={2} maxLength={MAX_EVIDENCE} placeholder="For example: Shared drive › IG › MFA screenshots, March 2027" value={state.evidence[q.id] ?? ''} onChange={(e) => setEvidence(q.id, e.target.value)} />
+                      <p className="ev-note">Describe where the evidence is kept. Don't paste passwords or patient information.</p>
+                    </details>
                   </fieldset>
                 ))}
               </section>
             ))}
 
             <Results result={result} />
+
+            <Progress state={state} baseline={baseline} onSave={saveSnapshot} onDelete={deleteSnapshot} onPick={setCompareId} />
 
             <section className="card" aria-labelledby="h-plan">
               <div className="sec-head">
@@ -160,7 +189,8 @@ export default function App() {
                         <div className="h"><span className={`pri p${g.priority}`}>Priority {g.priority}</span><span className={`tag ${g.section.fw}`}>{frameworkName(g.section.fw)}</span><span className="ans">Your answer: {ANSWER_LABEL[g.answer]}</span></div>
                         <p className="t">{g.question.t}</p>
                         <p><strong>Action:</strong> {g.question.a}</p>
-                        <p className="r">Reference: {g.question.r}</p>
+                        <p className="r">Reference: {g.question.r} · {dsptLabel(g.question.id)}</p>
+                        {state.evidence[g.question.id] && <p className="r">Evidence: {state.evidence[g.question.id]}</p>}
                         <div className="owner">
                           <input aria-label={`Owner for action ${i + 1}`} placeholder="Owner" maxLength={120} value={o?.who ?? ''} onChange={(e) => setOwner(g.question.id, 'who', e.target.value)} />
                           <input aria-label={`Due date for action ${i + 1}`} placeholder="Due by" maxLength={60} value={o?.due ?? ''} onChange={(e) => setOwner(g.question.id, 'due', e.target.value)} />
@@ -179,6 +209,11 @@ export default function App() {
                 <li>Data Security and Protection Toolkit: <a href="https://www.dsptoolkit.nhs.uk/" rel="noopener noreferrer" target="_blank">dsptoolkit.nhs.uk</a>. Practices submit every year and must reach Standards Met.</li>
                 <li>Your ICB's GP IT service and your Data Protection Officer service can supply evidence for many technical items.</li>
               </ul>
+              <details className="chg">
+                <summary>Mandatory DSPT items this check doesn't cover ({uncoveredMandatory().length})</summary>
+                <p className="sub" style={{ marginTop: 6 }}>From the {DSPT_VERSION} toolkit for GP practices. Prepare these separately for your submission.</p>
+                <ul>{uncoveredMandatory().map((i) => <li key={i.ref}><strong>{i.ref}</strong> {i.text}</li>)}</ul>
+              </details>
             </section>
           </main>
         </>
@@ -193,9 +228,10 @@ export default function App() {
 
       <dialog ref={resetRef} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Start again?</h2>
-        <p>This clears every answer, owner and due date. It can't be undone unless you saved to a file.</p>
+        <p>Starting a reassessment? Keep your saved snapshots so you can compare. You can't undo this unless you saved to a file.</p>
         <div className="actions">
-          <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Assessment cleared.'); window.scrollTo(0, 0) }}>Clear everything</button>
+          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
+          <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.'); window.scrollTo(0, 0) }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => resetRef.current?.close()}>Cancel</button>
         </div>
       </dialog>
@@ -252,5 +288,81 @@ function Results({ result: r }: { result: Result }) {
         </>
       )}
     </section>
+  )
+}
+
+function Progress({ state, baseline, onSave, onDelete, onPick }: { state: State; baseline?: Snapshot; onSave: (label: string) => void; onDelete: (id: string) => void; onPick: (id: string) => void }) {
+  const [label, setLabel] = useState('')
+  const cmp = useMemo(() => (baseline ? compare(baseline.answers, state.answers) : null), [baseline, state.answers])
+  const fmt = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
+  const snapName = (x: Snapshot) => `${fmt(x.date)}${x.label ? ` – ${x.label}` : ''}`
+  return (
+    <section className="card" id="track" aria-labelledby="h-track">
+      <h2 id="h-track">Track progress</h2>
+      <p className="sub">Save a snapshot of today's answers, then reassess later (for example every quarter) to see what has improved. Snapshots stay in this browser and in your saved file.</p>
+      <form className="snap-form" onSubmit={(e) => { e.preventDefault(); onSave(label); setLabel('') }}>
+        <div><label className="f" htmlFor="snapLabel">Snapshot name (optional)</label><input id="snapLabel" value={label} maxLength={80} placeholder="For example: Q1 baseline" onChange={(e) => setLabel(e.target.value)} /></div>
+        <button type="submit" className="btn secondary">Save snapshot</button>
+      </form>
+      {state.snapshots.length > 0 && (
+        <>
+          <h3>Saved snapshots</h3>
+          <ul className="snaps">
+            {[...state.snapshots].reverse().map((x) => {
+              const r = compute(x.answers)
+              const p = pct(r.all)
+              return (
+                <li key={x.id}>
+                  <span className="sn">{snapName(x)}</span>
+                  <span className="sp">{p === null ? '–' : `${p}%`}{r.criticalGaps.all ? ` · ${r.criticalGaps.all} P1` : ''}</span>
+                  <button type="button" className="link danger" onClick={() => onDelete(x.id)} aria-label={`Delete snapshot ${snapName(x)}`}>Delete</button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      {baseline && cmp && (
+        <div className="cmp">
+          <div className="cmp-head">
+            <label className="f" htmlFor="cmpWith">Compare current answers with</label>
+            <select id="cmpWith" value={baseline.id} onChange={(e) => onPick(e.target.value)}>
+              {[...state.snapshots].reverse().map((x) => <option key={x.id} value={x.id}>{snapName(x)}</option>)}
+            </select>
+          </div>
+          <div className="scores">
+            {([['Overall', 'all'], ['Cyber Essentials', 'ce'], ['DSPT', 'dspt']] as const).map(([l, k]) => {
+              const d = cmp.delta[k]
+              const b = pct(cmp.before[k]), a = pct(cmp.after[k])
+              return (
+                <div className="score" key={k}>
+                  <div className={`n ${d === null ? '' : d > 0 ? 'up' : d < 0 ? 'down' : ''}`}>{signed(d)}</div>
+                  <div className="l">{l}: {b === null ? '–' : `${b}%`} → {a === null ? '–' : `${a}%`}</div>
+                </div>
+              )
+            })}
+          </div>
+          <p className="cmp-sum">
+            <strong>{cmp.closed.length}</strong> gap{cmp.closed.length === 1 ? '' : 's'} closed · <strong>{cmp.opened.length}</strong> new · <strong>{cmp.improved.length}</strong> improved · <strong>{cmp.worsened.length}</strong> worse · <strong>{cmp.stillOpen.length}</strong> unchanged
+            {cmp.delta.critical !== 0 && <> · Priority 1 gaps {signed(cmp.delta.critical)}</>}
+          </p>
+          <ChangeList title="Closed since then" items={cmp.closed} tone="good" />
+          <ChangeList title="New gaps since then" items={cmp.opened} tone="bad" />
+          <ChangeList title="Got worse" items={cmp.worsened} tone="bad" />
+          <ChangeList title="Improved but still open" items={cmp.improved} tone="good" />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ChangeList({ title, items, tone }: { title: string; items: ReturnType<typeof compare>['closed']; tone: 'good' | 'bad' }) {
+  if (!items.length) return null
+  const lab = (a: Answer | undefined) => (a ? ANSWER_LABEL[a] : 'Not answered')
+  return (
+    <details className={`chg ${tone}`} open={items.length <= 5}>
+      <summary>{title} ({items.length})</summary>
+      <ul>{items.map((c) => <li key={c.question.id}><span className={`pri p${c.priority}`}>P{c.priority}</span> {c.question.t} <span className="was">{lab(c.before)} → {lab(c.after)}</span></li>)}</ul>
+    </details>
   )
 }
