@@ -17,11 +17,11 @@ test('home page has no accessibility violations', async ({ page }) => {
 test('answering updates scores, gaps and survives reload', async ({ page }) => {
   await page.getByRole('group', { name: /multi-factor authentication/i }).getByText('No', { exact: true }).click()
   await page.getByRole('group', { name: /Is every device that connects/i }).getByText('Yes', { exact: true }).click()
-  await expect(page.getByText('2 of 33 answered')).toBeVisible()
+  await expect(page.getByText('2 of 35 answered')).toBeVisible()
   await expect(page.getByText(/1 Priority 1 gap\./)).toBeVisible()
   await page.getByLabel('Owner for action 1').fill('Practice manager')
   await page.reload()
-  await expect(page.getByText('2 of 33 answered')).toBeVisible()
+  await expect(page.getByText('2 of 35 answered')).toBeVisible()
   await expect(page.getByLabel('Owner for action 1')).toHaveValue('Practice manager')
   const r = await axe(page).analyze()
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
@@ -40,16 +40,16 @@ test('save to file and reopen', async ({ page }) => {
   const path = await dl.path()
   await page.getByRole('button', { name: 'Start again' }).click()
   await page.getByRole('button', { name: 'Clear everything' }).click()
-  await expect(page.getByText('0 of 33 answered')).toBeVisible()
+  await expect(page.getByText('0 of 35 answered')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(path!)
-  await expect(page.getByText('1 of 33 answered')).toBeVisible()
+  await expect(page.getByText('1 of 35 answered')).toBeVisible()
 })
 
 test('rejects a bad file without losing answers', async ({ page }) => {
   await page.getByRole('group', { name: /anti-malware software active/i }).getByText('Yes', { exact: true }).click()
   await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"evil"}') })
   await expect(page.getByText(/couldn't be opened/)).toBeVisible()
-  await expect(page.getByText('1 of 33 answered')).toBeVisible()
+  await expect(page.getByText('1 of 35 answered')).toBeVisible()
 })
 
 for (const [hash, heading] of [['#privacy', 'Privacy notice'], ['#accessibility', 'Accessibility statement']]) {
@@ -92,7 +92,7 @@ test('snapshots compare a reassessment with the last one', async ({ page }) => {
   // Start a reassessment but keep history
   await page.getByRole('button', { name: 'Start again' }).click()
   await page.getByRole('button', { name: 'Clear answers, keep snapshots' }).click()
-  await expect(page.getByText('0 of 33 answered')).toBeVisible()
+  await expect(page.getByText('0 of 35 answered')).toBeVisible()
   await expect(track.getByText(/Q1 baseline/).first()).toBeVisible()
   // PDF still downloads with a comparison
   await mfa.getByText('Yes', { exact: true }).click()
@@ -100,4 +100,64 @@ test('snapshots compare a reassessment with the last one', async ({ page }) => {
   expect(dl.suggestedFilename()).toMatch(/\.pdf$/)
   await page.getByRole('button', { name: /Delete snapshot/ }).click()
   await expect(track.getByText(/Q1 baseline/)).toHaveCount(0)
+})
+
+test('threat lens reacts to answers', async ({ page }) => {
+  const lens = page.locator('#threats')
+  await expect(lens.getByText('Ransomware', { exact: true })).toBeVisible()
+  await page.getByRole('group', { name: /14 days of release/i }).getByText('No', { exact: true }).click()
+  await expect(lens.locator('.th', { hasText: 'Ransomware' }).getByText('Exposed')).toBeVisible()
+  expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+})
+
+test.describe('tools', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('email spoofing check reports missing DMARC', async ({ page }) => {
+    await page.route(/cloudflare-dns\.com|dns\.google/, async (r) => {
+      const u = new URL(r.request().url()); const name = u.searchParams.get('name'); const type = u.searchParams.get('type')
+      const Answer = type === 'MX' && name === 'riverside.example' ? [{ name, type: 15, data: '10 mx.riverside.example.' }]
+        : type === 'TXT' && name === 'riverside.example' ? [{ name, type: 16, data: '"v=spf1 include:mail.example ~all"' }] : []
+      await r.fulfill({ contentType: 'application/dns-json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ Status: 0, Answer }) })
+    })
+    await page.getByRole('link', { name: 'Email spoofing check' }).click()
+    await page.getByLabel('Practice domain or website address').fill('https://www.riverside.example/contact')
+    await page.getByRole('button', { name: 'Check domain' }).click()
+    await expect(page.getByRole('heading', { name: 'Results for riverside.example' })).toBeVisible()
+    await expect(page.getByText(/No DMARC record/)).toBeVisible()
+    await expect(page.getByText(/Not protected/)).toBeVisible()
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  })
+
+  test('email check handles bad input and network failure', async ({ page }) => {
+    await page.route(/cloudflare-dns\.com|dns\.google/, (r) => r.abort())
+    await page.goto('/#email')
+    await page.getByLabel('Practice domain or website address').fill('not a domain')
+    await page.getByRole('button', { name: 'Check domain' }).click()
+    await expect(page.getByRole('alert')).toContainText('Enter a domain')
+    await page.getByLabel('Practice domain or website address').fill('practice.example')
+    await page.getByRole('button', { name: 'Check domain' }).click()
+    await expect(page.getByRole('alert')).toContainText("Couldn't reach the DNS service")
+  })
+})
+
+test('outage drill records notes and gaps and produces both PDFs', async ({ page }) => {
+  await page.getByRole('link', { name: 'Outage drill' }).click()
+  await page.getByLabel('Facilitator').fill('Practice manager')
+  await page.getByLabel('What would you actually do?').fill('Call GP IT from the printed card')
+  await page.getByRole('button', { name: 'Next update' }).click()
+  await expect(page.getByRole('heading', { name: 'Patients are arriving' })).toBeVisible()
+  await page.getByLabel(/We found a gap here/).check()
+  await page.getByText('Show good practice').click()
+  await expect(page.getByText(/Print or export the next day/)).toBeVisible()
+  expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  await page.getByLabel('Actions agreed (owner and date)').fill('Print lists nightly – reception lead')
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download exercise record (PDF)' }).click()])
+  expect(dl.suggestedFilename()).toMatch(/^bcp-exercise-.*\.pdf$/)
+  await page.getByLabel('ICB GP IT service desk').fill('0191 000 0000')
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download contacts card (PDF)' }).click()])
+  expect(dl2.suggestedFilename()).toMatch(/^emergency-contacts-.*\.pdf$/)
+  await page.reload()
+  await expect(page.getByLabel('ICB GP IT service desk')).toHaveValue('0191 000 0000')
+  await expect(page.getByLabel('Facilitator')).toHaveValue('Practice manager')
 })

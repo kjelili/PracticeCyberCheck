@@ -13,6 +13,12 @@ A cyber readiness self-assessment for UK GP practices, covering the five **Cyber
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies, no analytics and no patient data. A strict CSP is set in `vercel.json`.
 
+## Tools (v1.2)
+- **Threat lens:** links every answer to the six attack types hitting UK health and care now (ransomware, AI-written phishing, account takeover, website hijack and spoofing, supplier breach, service disruption), each with a cited source, and grades exposure as Exposed, Partly protected or Protected.
+- **Email spoofing check** (`#email`): reads a domain's public SPF, DMARC, MTA-STS and DNSSEC status through DNS-over-HTTPS (Cloudflare, with Google as a fallback) and explains each fix in plain English. Only the domain name is sent.
+- **Outage drill** (`#drill`): a five-update tabletop exercise ("clinical system down: suspected ransomware at a supplier"), with notes, gap flags, good practice to reveal after discussion, and a signed exercise record PDF (DSPT 7.1.2 and 7.1.7). It also produces a printable emergency contacts card (DSPT 7.3.2).
+- **Two new questions** (35 in total): the practice website and legacy sites, and registration with the NCSC's Early Warning service.
+
 ## Stack
 React 19, TypeScript, Vite, Vitest (unit tests), Playwright and axe-core (end-to-end and WCAG 2.2 AA tests), GitHub Actions CI, and Vercel for hosting.
 

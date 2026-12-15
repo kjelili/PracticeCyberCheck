@@ -45,3 +45,11 @@ describe('local storage', () => {
     expect(loadState(st).answers.sc2).toBe('no')
   })
 })
+
+describe('dates', () => {
+  it('rejects impossible calendar dates', () => {
+    expect(sanitise({ meta: { date: '2026-02-30' } }).meta.date).not.toBe('2026-02-30')
+    expect(sanitise({ meta: { date: '2028-02-29' } }).meta.date).toBe('2028-02-29')
+  })
+})
+

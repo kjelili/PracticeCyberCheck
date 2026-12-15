@@ -2,7 +2,7 @@ export function Privacy() {
   return (
     <main id="main" className="wrap page" tabIndex={-1}>
       <h1>Privacy notice</h1>
-      <p className="sub">Last updated 10 December 2026</p>
+      <p className="sub">Last updated 15 December 2026</p>
       <h2>Summary</h2>
       <p>PracticeSecure Check does not collect, send or store any of your answers on a server. Everything you enter stays in your own web browser on your own device.</p>
       <h2>What is stored, and where</h2>
@@ -10,6 +10,8 @@ export function Privacy() {
         <li><strong>Your answers, owners, due dates and practice details</strong> are saved in your browser's local storage so you can come back later. They never leave your device unless you choose <em>Save to file</em> or <em>Download PDF action plan</em>, which create files on your own computer.</li>
         <li><strong>No patient data.</strong> The tool never asks for patient information. Please don't type any into the free-text fields.</li>
         <li><strong>No cookies, analytics or advertising trackers</strong> are used.</li>
+        <li><strong>Email spoofing check:</strong> when you use it, the domain name you type (for example riversidesurgery.co.uk) is sent to Cloudflare's public DNS service, or Google's if Cloudflare is unavailable, to read its public DNS records. Nothing else is sent. These services' own privacy policies apply to that lookup.</li>
+        <li><strong>Outage drill and emergency contacts</strong> are stored in your browser like your answers, and in files you choose to save.</li>
       </ul>
       <h2>Hosting</h2>
       <p>The website files are served by our hosting provider (Vercel). Like any web host, it may keep short-lived technical logs, such as IP address and time of request, to run and secure the service. We don't use these logs to identify you.</p>

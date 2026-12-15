@@ -15,6 +15,7 @@ const MUTED: [number, number, number] = [86, 100, 118]
 // The built-in PDF fonts only cover Windows-1252. Fold accents and replace anything else so user text never garbles.
 const WIN1252_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
 export function pdfSafe(input: string): string {
+  // eslint-disable-next-line no-control-regex -- tab, LF and CR are allowed on purpose
   const ok = (c: string) => /[\x09\x0a\x0d\x20-\x7e\xa0-\xff]/.test(c) || WIN1252_EXTRA.has(c)
   return Array.from(input.replace(/\u2212/g, '-').normalize('NFC'), (c) => {
     if (ok(c)) return c

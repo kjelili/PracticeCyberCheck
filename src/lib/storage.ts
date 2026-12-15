@@ -10,12 +10,23 @@ export interface Snapshot {
   setVersion: string
   answers: Record<string, Answer>
 }
+export interface Drill {
+  date: string
+  facilitator: string
+  attendees: string
+  notes: Record<string, string>
+  gaps: Record<string, true>
+  actions: string
+}
 export interface State {
   answers: Record<string, Answer>
   owners: Record<string, Owner>
   evidence: Record<string, string>
   snapshots: Snapshot[]
   meta: Meta
+  drill: Drill
+  contacts: Record<string, string>
+  domain: string
 }
 
 export const STORAGE_KEY = 'practicesecure-check-v1'
@@ -24,14 +35,22 @@ export const MAX_SNAPSHOTS = 12
 export const MAX_EVIDENCE = 500
 const ANSWERS = new Set<Answer>(['yes', 'partly', 'no', 'unsure', 'na'])
 const VALID_IDS = new Set(ALL_QUESTIONS.map((q) => q.id))
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const ISO_DATE = { test: (v: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+  const [y, m, d] = v.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
+} }
 
 export function localDate(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() } })
+export const emptyDrill = (): Drill => ({ date: localDate(), facilitator: '', attendees: '', notes: {}, gaps: {}, actions: '' })
+export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() }, drill: emptyDrill(), contacts: {}, domain: '' })
+const INJECT_IDS = new Set(['i1', 'i2', 'i3', 'i4', 'i5'])
+const CONTACT_IDS = new Set(['lead', 'deputy', 'gpit', 'supplier', 'telephony', 'dpo', 'icb', 'lab', 'building', 'other'])
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')
 const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
@@ -73,6 +92,12 @@ export function sanitise(raw: unknown): State {
     out.snapshots.sort((a, b) => a.savedAt.localeCompare(b.savedAt))
     out.snapshots = out.snapshots.slice(-MAX_SNAPSHOTS)
   }
+  const d = obj(r.drill)
+  out.drill = { ...emptyDrill(), date: ISO_DATE.test(String(d.date ?? '')) ? String(d.date) : localDate(), facilitator: str(d.facilitator, 120), attendees: str(d.attendees, 600), actions: str(d.actions, 2000) }
+  for (const [k, v] of Object.entries(obj(d.notes))) { const t = str(v, 1500); if (INJECT_IDS.has(k) && t.trim()) out.drill.notes[k] = t }
+  for (const [k, v] of Object.entries(obj(d.gaps))) if (INJECT_IDS.has(k) && v) out.drill.gaps[k] = true
+  for (const [k, v] of Object.entries(obj(r.contacts))) { const t = str(v, 160); if (CONTACT_IDS.has(k) && t.trim()) out.contacts[k] = t }
+  out.domain = str(r.domain, 253)
   const m = obj(r.meta)
   out.meta = { name: str(m.name, 200), by: str(m.by, 200), date: ISO_DATE.test(String(m.date ?? '')) ? String(m.date) : localDate() }
   return out

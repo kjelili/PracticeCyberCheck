@@ -5,16 +5,16 @@ import { band, compute, pct, type Answers } from './scoring'
 const all = (a: Answers[string]): Answers => Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, a]))
 
 describe('question set', () => {
-  it('has unique ids and 33 questions', () => {
+  it('has unique ids and 35 questions', () => {
     const ids = ALL_QUESTIONS.map((q) => q.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(TOTAL_QUESTIONS).toBe(33)
+    expect(TOTAL_QUESTIONS).toBe(35)
   })
   it('flags the Danzell automatic-fail items as Priority 1', () => {
     for (const id of ['ua3', 'su2', 'su1', 'd2a']) expect(ALL_QUESTIONS.find((q) => q.id === id)?.w).toBe('critical')
   })
   it('every question has an action and a reference', () => {
-    for (const q of ALL_QUESTIONS) { expect(q.a.length).toBeGreaterThan(20); expect(q.r).toMatch(/CE v3\.3|DSPT/) }
+    for (const q of ALL_QUESTIONS) { expect(q.a.length).toBeGreaterThan(20); expect(q.r).toMatch(/CE v3\.3|DSPT|NCSC/) }
   })
 })
 

@@ -7,7 +7,7 @@ import { DSPT_BY_REF, DSPT_GP_ITEMS } from './dsptItems'
  * official NHS England spreadsheet (see dsptItems.ts). An empty list means the question is a Cyber Essentials
  * control with no direct GP DSPT evidence item. Tests check every ref exists in the official list.
  */
-export interface EvidenceGuide { ev: string; items: string[] }
+export interface EvidenceGuide { ev: string; items: string[]; other?: string }
 
 export const DSPT_VERSION = '2026-27 (v9)'
 export const DSPT_ITEMS_VERIFIED = true
@@ -46,6 +46,8 @@ export const EVIDENCE: Record<string, EvidenceGuide> = {
   d4a: { ev: 'Digital asset register of hardware and software with owner, version and support end date, and the last review date.', items: ['7.1.1'] },
   d4b: { ev: 'Encryption report (for example BitLocker status) for all laptops and tablets, and the removable media policy or block setting.', items: ['9.5.2'] },
   d4c: { ev: "Supplier list with products, services and contacts, contract data security clauses, and each IT supplier's Cyber Essentials or DSPT status.", items: ['10.1.2', '10.2.1', '10.2.2'] },
+  d4d: { ev: 'List of practice websites and domains (including legacy ones), the date the content system and plugins were last updated, and a screenshot of MFA on the admin login.', items: [], other: 'Good practice (NCSC); no direct DSPT GP item' },
+  d4e: { ev: 'Early Warning registration confirmation, the domains and IP addresses registered, and who receives the alerts.', items: [], other: 'Government and NCSC advice, 2026; no direct DSPT GP item' },
 }
 
 const fmt = (refs: string[]) => refs.map((r) => `${r}${DSPT_BY_REF[r]?.mandatory ? ' (mandatory)' : ''}`).join(', ')
@@ -53,12 +55,19 @@ const fmt = (refs: string[]) => refs.map((r) => `${r}${DSPT_BY_REF[r]?.mandatory
 export function dsptLabel(id: string): string {
   const g = EVIDENCE[id]
   if (!g) return ''
-  if (!g.items.length) return 'Cyber Essentials only (no direct DSPT item)'
+  if (!g.items.length) return g.other ?? 'Cyber Essentials only (no direct DSPT item)'
   return `DSPT ${g.items.length > 1 ? 'items' : 'item'} ${fmt(g.items)}`
 }
 
-/** Mandatory GP DSPT items that no question in this check covers, so the practice knows what else to prepare. */
+/** DSPT items that the app's tools (not the questions) produce evidence for. */
+export const TOOL_COVERAGE: Record<string, string> = {
+  '7.1.2': 'Outage drill: business continuity exercise record',
+  '7.1.7': 'Outage drill: business continuity exercise record',
+  '7.3.2': 'Outage drill: printable emergency contacts card',
+}
+
+/** Mandatory GP DSPT items that neither the questions nor the tools cover, so the practice knows what else to prepare. */
 export function uncoveredMandatory() {
-  const covered = new Set(Object.values(EVIDENCE).flatMap((g) => g.items))
+  const covered = new Set([...Object.values(EVIDENCE).flatMap((g) => g.items), ...Object.keys(TOOL_COVERAGE)])
   return DSPT_GP_ITEMS.filter((i) => i.mandatory && !covered.has(i.ref))
 }

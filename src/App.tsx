@@ -5,10 +5,15 @@ import { DSPT_VERSION, EVIDENCE, dsptLabel, uncoveredMandatory } from './data/ev
 import { compare, signed } from './lib/compare'
 import { addSnapshot, emptyState, fromFile, loadState, MAX_EVIDENCE, saveState, toFile, type Snapshot, type State } from './lib/storage'
 import { Privacy, AccessibilityStatement } from './pages'
+import { ThreatLens } from './views/ThreatLens'
+import { EmailCheck } from './views/EmailCheck'
+import { Drill } from './views/Drill'
+import type { Drill as DrillState } from './lib/storage'
 
 const OPTIONS: Answer[] = ['yes', 'partly', 'no', 'unsure', 'na']
-type Route = 'home' | 'privacy' | 'accessibility'
-const routeFromHash = (): Route => (location.hash === '#privacy' ? 'privacy' : location.hash === '#accessibility' ? 'accessibility' : 'home')
+type Route = 'home' | 'privacy' | 'accessibility' | 'email' | 'drill'
+const ROUTES: Route[] = ['privacy', 'accessibility', 'email', 'drill']
+const routeFromHash = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'home'
 
 const colourFor = (p: number | null, crit: number) => (crit > 0 ? 'var(--red)' : p === null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--red)')
 
@@ -65,6 +70,22 @@ export default function App() {
     setToast('Snapshot deleted.')
   }
 
+  const setDrill = (d: Partial<DrillState>) => setState((s) => ({ ...s, drill: { ...s.drill, ...d } }))
+  const setContact = (id: string, v: string) => setState((s) => {
+    const contacts = { ...s.contacts }
+    if (v.trim()) contacts[id] = v.slice(0, 160); else delete contacts[id]
+    return { ...s, contacts }
+  })
+  async function drillPdf(kind: 'exercise' | 'contacts') {
+    setBusy(true)
+    try {
+      const m = await import('./lib/drillPdf')
+      const doc = kind === 'exercise' ? m.buildDrillRecord(state) : m.buildContactsCard(state)
+      download(m.drillFileName(state, kind), doc.output('blob'))
+      setToast(kind === 'exercise' ? 'Exercise record downloaded.' : 'Contacts card downloaded. Print it and keep copies away from computers.')
+    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+  }
+
   async function makePdf() {
     setBusy(true)
     try {
@@ -107,8 +128,19 @@ export default function App() {
           )}
         </div>
       </header>
+      <nav className="tabsbar" aria-label="Tools">
+        <div className="wrap">
+          <a href="#" aria-current={route === 'home' ? 'page' : undefined}>Assessment</a>
+          <a href="#email" aria-current={route === 'email' ? 'page' : undefined}>Email spoofing check</a>
+          <a href="#drill" aria-current={route === 'drill' ? 'page' : undefined}>Outage drill</a>
+        </div>
+      </nav>
 
-      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : (
+      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : route === 'email' ? (
+        <EmailCheck domain={state.domain} onDomain={(d) => setState((s) => ({ ...s, domain: d }))} />
+      ) : route === 'drill' ? (
+        <Drill state={state} setDrill={setDrill} setContact={setContact} onPdf={drillPdf} busy={busy} />
+      ) : (
         <>
           <section className="hero">
             <div className="wrap">
@@ -171,6 +203,8 @@ export default function App() {
 
             <Results result={result} />
 
+            <ThreatLens answers={state.answers} />
+
             <Progress state={state} baseline={baseline} onSave={saveSnapshot} onDelete={deleteSnapshot} onPick={setCompareId} />
 
             <section className="card" aria-labelledby="h-plan">
@@ -211,7 +245,7 @@ export default function App() {
               </ul>
               <details className="chg">
                 <summary>Mandatory DSPT items this check doesn't cover ({uncoveredMandatory().length})</summary>
-                <p className="sub" style={{ marginTop: 6 }}>From the {DSPT_VERSION} toolkit for GP practices. Prepare these separately for your submission.</p>
+                <p className="sub" style={{ marginTop: 6 }}>From the {DSPT_VERSION} toolkit for GP practices. Prepare these separately for your submission. The <a href="#drill">Outage drill</a> already produces evidence for 7.1.2, 7.1.7 and 7.3.2.</p>
                 <ul>{uncoveredMandatory().map((i) => <li key={i.ref}><strong>{i.ref}</strong> {i.text}</li>)}</ul>
               </details>
             </section>
@@ -230,7 +264,7 @@ export default function App() {
         <h2 id="dlg-h">Start again?</h2>
         <p>Starting a reassessment? Keep your saved snapshots so you can compare. You can't undo this unless you saved to a file.</p>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
+          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
           <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.'); window.scrollTo(0, 0) }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => resetRef.current?.close()}>Cancel</button>
         </div>
