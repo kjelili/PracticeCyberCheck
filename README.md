@@ -40,3 +40,9 @@ npx playwright install chromium; if ($?) { npm run test:e2e }
 
 ## Disclaimer
 This is an independent self-assessment aid. It is not Cyber Essentials certification and it does not submit anything to the DSPT. It is not affiliated with the NHS, NHS England, NCSC or IASME.
+
+## Security and licence
+- Report vulnerabilities privately, as set out in [SECURITY.md](SECURITY.md). The live site also publishes `/.well-known/security.txt` (RFC 9116). Renew its `Expires` date every year.
+- `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
+- Released under the [MIT licence](LICENSE), so an NHS organisation can host and adapt its own copy.
+

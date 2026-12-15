@@ -1,0 +1,4 @@
+Contact: mailto:kjelili@gmail.com
+Expires: 2027-12-14T23:59:59.000Z
+Preferred-Languages: en
+Policy: https://github.com/kjelili/PracticeCyberCheck/blob/main/SECURITY.md
