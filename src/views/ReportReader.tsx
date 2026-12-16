@@ -44,7 +44,7 @@ export function ReportReader() {
   }
 
   return (
-    <section className="card" aria-labelledby="h-rr">
+    <section className="panel" aria-labelledby="h-rr">
       <h2 id="h-rr">Read your DMARC reports</h2>
       <p>Mail providers such as Google and Microsoft email you daily reports as .zip or .gz files. Drop them here to see who is sending email as your domain, and whether it is safe to move to the next DMARC step.</p>
       <div className={`drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={drop}>

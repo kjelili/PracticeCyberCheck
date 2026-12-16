@@ -24,7 +24,7 @@ export function EmailCheck({ domain, onDomain }: { domain: string; onDomain: (d:
   const h = report ? headline(report) : null
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-email">
+      <section className="panel" aria-labelledby="h-email">
         <h1 id="h-email" className="h1">Can someone send fake emails as your practice?</h1>
         <p>Scam texts and emails that look like they come from a GP practice are common after cyber incidents. This check reads your domain's public email security records (SPF, DMARC and MTA-STS) and tells you what to fix. It takes a few seconds.</p>
         <p className="sub">Check your practice website domain even if you only use NHSmail: attackers can still spoof the domain your patients know.</p>
@@ -38,7 +38,7 @@ export function EmailCheck({ domain, onDomain }: { domain: string; onDomain: (d:
       </section>
 
       {report && h && (
-        <section className="card" aria-labelledby="h-res" aria-live="polite">
+        <section className="panel" aria-labelledby="h-res" aria-live="polite">
           <h2 id="h-res">Results for {report.domain}</h2>
           <p className={`dom-overall dom-${h.level}`}>{h.text}</p>
           <ul className="findings">

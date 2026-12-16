@@ -3,20 +3,30 @@ import { SECTIONS, TOTAL_QUESTIONS, QUESTION_SET, type Answer } from './data/que
 import { ANSWER_LABEL, band, compute, frameworkName, pct, type Result } from './lib/scoring'
 import { DSPT_VERSION, EVIDENCE, dsptLabel, uncoveredMandatory } from './data/evidence'
 import { compare, signed } from './lib/compare'
-import { addSnapshot, emptyState, fromFile, loadState, MAX_EVIDENCE, saveState, toFile, type Snapshot, type State } from './lib/storage'
+import { addSnapshot, emptyState, fromFile, localDate, loadState, MAX_EVIDENCE, saveState, toFile, type Snapshot, type State } from './lib/storage'
+import { statusOf } from './lib/assets'
 import { Privacy, AccessibilityStatement } from './pages'
 import { ThreatLens } from './views/ThreatLens'
 import { EmailCheck } from './views/EmailCheck'
 import { Drill } from './views/Drill'
 import { Assets } from './views/Assets'
+import { Icon, ShieldGauge } from './Icon'
 import type { Drill as DrillState } from './lib/storage'
 
 const OPTIONS: Answer[] = ['yes', 'partly', 'no', 'unsure', 'na']
-type Route = 'home' | 'privacy' | 'accessibility' | 'email' | 'drill' | 'assets'
-const ROUTES: Route[] = ['privacy', 'accessibility', 'email', 'drill', 'assets']
-const routeFromHash = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'home'
+type Route = 'home' | 'check' | 'plan' | 'tools' | 'email' | 'drill' | 'assets' | 'more' | 'privacy' | 'accessibility'
+const ROUTES: Route[] = ['check', 'plan', 'tools', 'email', 'drill', 'assets', 'more', 'privacy', 'accessibility']
+const SHORT: Record<string, string> = { fw: 'Firewalls', sc: 'Configuration', su: 'Updates', ua: 'User access', mp: 'Malware', d1: 'Data and governance', d2: 'People', d3: 'Incidents', d4: 'Technology and suppliers' }
+
+function parseHash(): { route: Route; sec: number } {
+  const [r, n] = location.hash.slice(1).split('/')
+  const route = (ROUTES as string[]).includes(r) ? (r as Route) : 'home'
+  const sec = Math.min(SECTIONS.length, Math.max(1, Number.parseInt(n ?? '1', 10) || 1))
+  return { route, sec }
+}
 
 const colourFor = (p: number | null, crit: number) => (crit > 0 ? 'var(--red)' : p === null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--red)')
+const TITLES: Record<Route, string> = { home: 'Home', check: 'Readiness check', plan: 'Action plan', tools: 'Tools', email: 'Email spoofing check', drill: 'Outage drill', assets: 'Asset register', more: 'Practice and file', privacy: 'Privacy', accessibility: 'Accessibility' }
 
 function download(name: string, blob: Blob) {
   const a = document.createElement('a')
@@ -24,12 +34,13 @@ function download(name: string, blob: Blob) {
   a.download = name
   document.body.appendChild(a)
   a.click()
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000)
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 export default function App() {
   const [state, setState] = useState<State>(() => loadState())
-  const [route, setRoute] = useState<Route>(routeFromHash)
+  const [{ route, sec }, setNav] = useState(parseHash)
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
   const [compareId, setCompareId] = useState<string>('')
@@ -40,14 +51,20 @@ export default function App() {
 
   useEffect(() => { saveState(state) }, [state])
   useEffect(() => {
-    const on = () => setRoute((prev) => {
-      const next = routeFromHash()
-      if (next !== prev) window.scrollTo(0, 0)
-      return next
-    })
+    const on = () => {
+      const next = parseHash()
+      setNav((prev) => {
+        if (next.route !== prev.route || next.sec !== prev.sec) {
+          window.scrollTo(0, 0)
+          requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
+        }
+        return next
+      })
+    }
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
+  useEffect(() => { document.title = route === 'home' ? 'PracticeSecure Check – cyber readiness for GP practices' : `${TITLES[route]} – PracticeSecure Check` }, [route])
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 4000); return () => clearTimeout(t) } }, [toast])
 
   const setAnswer = (id: string, a: Answer) => setState((s) => ({ ...s, answers: { ...s.answers, [id]: a } }))
@@ -84,32 +101,28 @@ export default function App() {
       const doc = kind === 'exercise' ? m.buildDrillRecord(state) : m.buildContactsCard(state)
       download(m.drillFileName(state, kind), doc.output('blob'))
       setToast(kind === 'exercise' ? 'Exercise record downloaded.' : 'Contacts card downloaded. Print it and keep copies away from computers.')
-    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+    } catch { setToast("The PDF couldn't be created. Try again.") } finally { setBusy(false) }
   }
-
   async function assetsPdf() {
     setBusy(true)
     try {
       const m = await import('./lib/drillPdf')
       download(m.assetFileName(state, 'pdf'), m.buildAssetRegister(state).output('blob'))
       setToast('Asset register downloaded.')
-    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+    } catch { setToast("The PDF couldn't be created. Try again.") } finally { setBusy(false) }
   }
   async function assetsCsv() {
-    const [{ toCsv }, { localDate }, m] = await Promise.all([import('./lib/assets'), import('./lib/storage'), import('./lib/drillPdf')])
-    download(m.assetFileName(state, 'csv'), new Blob(['\ufeff' + toCsv(state.assets, localDate())], { type: 'text/csv;charset=utf-8' }))
+    const [{ toCsv }, m] = await Promise.all([import('./lib/assets'), import('./lib/drillPdf')])
+    download(m.assetFileName(state, 'csv'), new Blob(['﻿' + toCsv(state.assets, localDate())], { type: 'text/csv;charset=utf-8' }))
     setToast('Spreadsheet downloaded.')
   }
   async function makePdf() {
     setBusy(true)
     try {
       const { buildActionPlan, pdfFileName } = await import('./lib/pdf')
-      const doc = buildActionPlan(state, result, baseline)
-      download(pdfFileName(state), doc.output('blob'))
+      download(pdfFileName(state), buildActionPlan(state, result, baseline).output('blob'))
       setToast('Action plan downloaded.')
-    } catch {
-      setToast("Sorry, the PDF couldn't be created. Please try again.")
-    } finally { setBusy(false) }
+    } catch { setToast("The PDF couldn't be created. Try again.") } finally { setBusy(false) }
   }
   function exportFile() {
     const slug = (state.meta.name || 'assessment').replace(/[^a-z0-9]+/gi, '-').toLowerCase()
@@ -123,171 +136,307 @@ export default function App() {
       .finally(() => { if (fileRef.current) fileRef.current.value = '' })
   }
 
+  const firstOpen = SECTIONS.findIndex((s) => s.qs.some((q) => !state.answers[q.id]))
+  const nav: [Route, string, string, string][] = [
+    ['home', 'Home', 'Home', 'home'], ['check', 'Readiness check', 'Check', 'check'], ['plan', 'Action plan', 'Plan', 'plan'],
+    ['email', 'Email spoofing check', '', 'mail'], ['drill', 'Outage drill', '', 'drill'], ['assets', 'Asset register', '', 'assets'],
+    ['tools', '', 'Tools', 'tools'], ['more', 'Practice and file', 'More', 'more'],
+  ]
+  const isTool = route === 'email' || route === 'drill' || route === 'assets' || route === 'tools'
+  const current = (r: Route) => (route === r || (r === 'tools' && isTool) ? 'page' : undefined)
+
   return (
-    <>
-      <a className="skip" href="#main">Skip to content</a>
-      <header className="top">
-        <div className="wrap">
-          <a className="logo" href="#">
-            <img src="/logo.svg" width="34" height="34" alt="" />
-            PracticeSecure Check
-          </a>
-          {route === 'home' && (
-            <nav aria-label="Assessment file">
-              <button type="button" onClick={exportFile}>Save to file</button>
-              <button type="button" onClick={() => fileRef.current?.click()}>Open file</button>
-              <button type="button" onClick={() => resetRef.current?.showModal()}>Start again</button>
-              <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
-            </nav>
-          )}
-        </div>
-      </header>
-      <nav className="tabsbar" aria-label="Tools">
-        <div className="wrap">
-          <a href="#" aria-current={route === 'home' ? 'page' : undefined}>Assessment</a>
-          <a href="#email" aria-current={route === 'email' ? 'page' : undefined}>Email spoofing check</a>
-          <a href="#drill" aria-current={route === 'drill' ? 'page' : undefined}>Outage drill</a>
-          <a href="#assets" aria-current={route === 'assets' ? 'page' : undefined}>Asset register</a>
-        </div>
+    <div className="app">
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+      <aside className="rail" aria-label="PracticeSecure Check">
+        <a className="brand" href="#"><img src="/logo.svg" width="36" height="36" alt="" /><span>PracticeSecure<br />Check</span></a>
+        <nav aria-label="Main">
+          {nav.filter((n) => n[1]).map(([r, label, , ic], i) => (
+            <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={route === r ? 'page' : undefined} className={i === 3 ? 'gap-above' : undefined}>
+              <Icon name={ic} size={20} /><span>{label}</span>
+            </a>
+          ))}
+        </nav>
+        <p className="rail-note">Answers stay in this browser.</p>
+      </aside>
+
+      <div className="frame">
+        <header className="appbar">
+          <a className="appbar-brand" href="#" aria-label="PracticeSecure Check home"><img src="/logo.svg" width="30" height="30" alt="" /></a>
+          <span className="appbar-title">{route === 'home' ? 'PracticeSecure Check' : TITLES[route]}</span>
+        </header>
+
+        {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement />
+          : route === 'email' ? <EmailCheck domain={state.domain} onDomain={(d) => setState((s) => ({ ...s, domain: d }))} />
+          : route === 'assets' ? <Assets state={state} onChange={(assets) => setState((s) => ({ ...s, assets }))} onPdf={assetsPdf} busy={busy} onCsv={assetsCsv} />
+          : route === 'drill' ? <Drill state={state} setDrill={setDrill} setContact={setContact} onPdf={drillPdf} busy={busy} />
+          : route === 'tools' ? <Tools state={state} />
+          : route === 'check' ? <Check sec={sec} state={state} result={result} setAnswer={setAnswer} setEvidence={setEvidence} />
+          : route === 'more' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <h1 className="page-h">Practice and file</h1>
+              <section className="panel" aria-labelledby="h-about">
+                <h2 id="h-about">About your practice</h2>
+                <p className="sub">Optional. These details only appear on your PDFs.</p>
+                <div className="grid3">
+                  <div><label className="f" htmlFor="pName">Practice name</label><input id="pName" value={state.meta.name} maxLength={200} autoComplete="organization" onChange={(e) => setMeta('name', e.target.value)} /></div>
+                  <div><label className="f" htmlFor="pBy">Completed by</label><input id="pBy" value={state.meta.by} maxLength={200} autoComplete="name" onChange={(e) => setMeta('by', e.target.value)} /></div>
+                  <div><label className="f" htmlFor="pDate">Date</label><input id="pDate" type="date" value={state.meta.date} onChange={(e) => setMeta('date', e.target.value)} /></div>
+                </div>
+              </section>
+              <section className="panel" aria-labelledby="h-file">
+                <h2 id="h-file">Your assessment file</h2>
+                <p className="sub">Everything is kept in this browser only. Save a file to back it up, move it to another computer or share it with a colleague.</p>
+                <div className="actions">
+                  <button type="button" className="btn" onClick={exportFile}><Icon name="down" size={20} />Save to file</button>
+                  <button type="button" className="btn secondary" onClick={() => fileRef.current?.click()}><Icon name="file" size={20} />Open file</button>
+                  <button type="button" className="btn ghost-danger" onClick={() => resetRef.current?.showModal()}>Start again</button>
+                </div>
+              </section>
+              <section className="panel" aria-labelledby="h-about-app">
+                <h2 id="h-about-app">About this app</h2>
+                <p>PracticeSecure Check is an independent self-assessment aid. It is not Cyber Essentials certification and it does not submit anything to the DSPT. It is not affiliated with or endorsed by the NHS, NHS England, NCSC or IASME.</p>
+                <p className="sub">Question set {QUESTION_SET.version}, reviewed {QUESTION_SET.reviewed}. <a href="#privacy">Privacy notice</a>. <a href="#accessibility">Accessibility statement</a>.</p>
+              </section>
+            </main>
+          ) : route === 'plan' ? (
+            <main id="main" className="wrap" tabIndex={-1}>
+              <div className="page-top">
+                <div><h1 className="page-h">Action plan</h1><p className="sub">Your scores, the threats you're exposed to and every gap in priority order.</p></div>
+                <button type="button" className="btn" onClick={makePdf} disabled={busy || result.answered === 0}><Icon name="down" size={20} />{busy ? 'Creating PDF…' : 'Download PDF action plan'}</button>
+              </div>
+              <Results result={result} />
+              <ThreatLens answers={state.answers} />
+              <section className="panel" aria-labelledby="h-plan">
+                <h2 id="h-plan">Gaps to fix</h2>
+                <p className="sub">Priority 1 items are automatic fails or mandatory requirements, so fix those first. Add an owner and a date to turn this into a plan.</p>
+                {result.gaps.length === 0 ? (
+                  <p className="empty">{result.answered ? 'No gaps among your answers. Keep your evidence ready for your assessor.' : <>No gaps yet. <a href="#check">Start the readiness check</a> to build your plan.</>}</p>
+                ) : (
+                  <ol className="gaps">
+                    {result.gaps.map((g, i) => {
+                      const o = state.owners[g.question.id]
+                      return (
+                        <li className={`gap g-p${g.priority}`} key={g.question.id}>
+                          <div className="h"><span className={`pri p${g.priority}`}>Priority {g.priority}</span><span className={`tag ${g.section.fw}`}>{frameworkName(g.section.fw)}</span><span className="ans">Your answer: {ANSWER_LABEL[g.answer]}</span></div>
+                          <p className="t">{g.question.t}</p>
+                          <p><strong>Action:</strong> {g.question.a}</p>
+                          <p className="r">Reference: {g.question.r}. {dsptLabel(g.question.id)}</p>
+                          {state.evidence[g.question.id] && <p className="r">Evidence: {state.evidence[g.question.id]}</p>}
+                          <div className="owner">
+                            <input aria-label={`Owner for action ${i + 1}`} placeholder="Owner" maxLength={120} value={o?.who ?? ''} onChange={(e) => setOwner(g.question.id, 'who', e.target.value)} />
+                            <input aria-label={`Due date for action ${i + 1}`} placeholder="Due by" maxLength={60} value={o?.due ?? ''} onChange={(e) => setOwner(g.question.id, 'due', e.target.value)} />
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                )}
+              </section>
+              <Progress state={state} baseline={baseline} onSave={saveSnapshot} onDelete={deleteSnapshot} onPick={setCompareId} />
+              <section className="panel" aria-labelledby="h-next">
+                <h2 id="h-next">Official sources</h2>
+                <ul>
+                  <li>Cyber Essentials standard: <a href="https://www.ncsc.gov.uk/cyberessentials/resources" rel="noopener noreferrer" target="_blank">NCSC Requirements for IT Infrastructure</a>. Certification bodies use the <a href="https://iasme.co.uk/cyber-essentials/" rel="noopener noreferrer" target="_blank">IASME question set</a>.</li>
+                  <li>Data Security and Protection Toolkit: <a href="https://www.dsptoolkit.nhs.uk/" rel="noopener noreferrer" target="_blank">dsptoolkit.nhs.uk</a>. Practices submit every year and must reach Standards Met.</li>
+                  <li>Your ICB's GP IT service and your Data Protection Officer service can supply evidence for many technical items.</li>
+                </ul>
+                <details className="chg">
+                  <summary>Mandatory DSPT items this check doesn't cover ({uncoveredMandatory().length})</summary>
+                  <p className="sub" style={{ marginTop: 6 }}>From the {DSPT_VERSION} toolkit for GP practices. Prepare these separately for your submission. The <a href="#drill">Outage drill</a> already produces evidence for 7.1.2, 7.1.7 and 7.3.2.</p>
+                  <ul>{uncoveredMandatory().map((i) => <li key={i.ref}><strong>{i.ref}</strong> {i.text}</li>)}</ul>
+                </details>
+              </section>
+            </main>
+          ) : <Home state={state} result={result} firstOpen={firstOpen} />}
+
+        <footer className="foot">
+          <p>Independent self-assessment aid. Not Cyber Essentials certification, and not affiliated with the NHS, NCSC or IASME. <a href="#privacy">Privacy</a>. <a href="#accessibility">Accessibility</a>.</p>
+        </footer>
+      </div>
+
+      <nav className="tabbar" aria-label="Main">
+        {nav.filter((n) => n[2]).map(([r, , short, ic]) => (
+          <a key={r} href={r === 'home' ? '#' : `#${r}`} aria-current={current(r)}><Icon name={ic} size={22} /><span>{short}</span></a>
+        ))}
       </nav>
 
-      {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : route === 'email' ? (
-        <EmailCheck domain={state.domain} onDomain={(d) => setState((s) => ({ ...s, domain: d }))} />
-      ) : route === 'assets' ? (
-        <Assets state={state} onChange={(assets) => setState((s) => ({ ...s, assets }))} onPdf={assetsPdf} busy={busy} onCsv={assetsCsv} />
-      ) : route === 'drill' ? (
-        <Drill state={state} setDrill={setDrill} setContact={setContact} onPdf={drillPdf} busy={busy} />
-      ) : (
-        <>
-          <section className="hero">
-            <div className="wrap">
-              <h1>How ready is your GP practice for Cyber Essentials and the DSPT?</h1>
-              <p>Answer {TOTAL_QUESTIONS} plain-English questions in about 15 minutes. You get a readiness score, a prioritised list of gaps and a PDF action plan for your practice meeting.</p>
-              <p>Your answers stay in this browser. Nothing is sent to a server.</p>
-              <ul className="pills" aria-label="Key facts"><li>Cyber Essentials v3.3 (Danzell)</li><li>DSPT data security standards</li><li>No sign-up</li><li>Works offline</li></ul>
-            </div>
-          </section>
-
-          <div className="progress" role="status" aria-live="polite">
-            <div className="wrap">
-              <span>{result.answered} of {TOTAL_QUESTIONS} answered</span>
-              <div className="bar" aria-hidden="true"><span style={{ width: `${(result.answered / TOTAL_QUESTIONS) * 100}%` }} /></div>
-              <a href="#results" onClick={(e) => { e.preventDefault(); document.getElementById('results')?.focus(); document.getElementById('results')?.scrollIntoView() }}>See results</a>
-            </div>
-          </div>
-
-          <main id="main" className="wrap" tabIndex={-1}>
-            <section className="card" aria-labelledby="h-about">
-              <h2 id="h-about">About your practice</h2>
-              <p className="sub">Optional. These details only appear on your PDF action plan.</p>
-              <div className="grid3">
-                <div><label className="f" htmlFor="pName">Practice name</label><input id="pName" value={state.meta.name} maxLength={200} autoComplete="organization" onChange={(e) => setMeta('name', e.target.value)} /></div>
-                <div><label className="f" htmlFor="pBy">Completed by</label><input id="pBy" value={state.meta.by} maxLength={200} autoComplete="name" onChange={(e) => setMeta('by', e.target.value)} /></div>
-                <div><label className="f" htmlFor="pDate">Date</label><input id="pDate" type="date" value={state.meta.date} onChange={(e) => setMeta('date', e.target.value)} /></div>
-              </div>
-            </section>
-
-            <p className="notice">For each question, answer for <strong>everything the practice is responsible for</strong>: desktops, laptops, phones and tablets used for practice work (including personally owned ones), servers, routers and cloud services. Choose <em>Not sure</em> rather than guessing. It is treated as a gap so it gets checked.</p>
-
-            {SECTIONS.map((s, si) => (
-              <section className="card" key={s.id} aria-labelledby={`h-${s.id}`}>
-                <span className={`tag ${s.fw}`}>{frameworkName(s.fw)}</span>
-                <h2 id={`h-${s.id}`}>{si + 1}. {s.title}</h2>
-                <p className="sub">{s.intro}</p>
-                {s.qs.map((q) => (
-                  <fieldset className="q" key={q.id}>
-                    <legend className="q-text">{q.t}{q.w === 'critical' && <span className="crit">Priority 1</span>}</legend>
-                    {q.h && <p className="q-help">{q.h}</p>}
-                    <div className="opts">
-                      {OPTIONS.map((o) => (
-                        <label key={o}>
-                          <input type="radio" name={q.id} value={o} checked={state.answers[q.id] === o} onChange={() => setAnswer(q.id, o)} />
-                          <span>{ANSWER_LABEL[o]}</span>
-                        </label>
-                      ))}
-                    </div>
-                    <details className="ev">
-                      <summary>Evidence{state.evidence[q.id] ? <span className="ev-ok">Noted</span> : null}<span className="ev-std">{dsptLabel(q.id)}</span></summary>
-                      <p className="ev-hint"><strong>Good evidence:</strong> {EVIDENCE[q.id]?.ev}</p>
-                      <label className="f" htmlFor={`ev-${q.id}`}>Where is your evidence? (optional)</label>
-                      <textarea id={`ev-${q.id}`} rows={2} maxLength={MAX_EVIDENCE} placeholder="For example: Shared drive › IG › MFA screenshots, March 2027" value={state.evidence[q.id] ?? ''} onChange={(e) => setEvidence(q.id, e.target.value)} />
-                      <p className="ev-note">Describe where the evidence is kept. Don't paste passwords or patient information.</p>
-                    </details>
-                  </fieldset>
-                ))}
-              </section>
-            ))}
-
-            <Results result={result} />
-
-            <ThreatLens answers={state.answers} />
-
-            <Progress state={state} baseline={baseline} onSave={saveSnapshot} onDelete={deleteSnapshot} onPick={setCompareId} />
-
-            <section className="card" aria-labelledby="h-plan">
-              <div className="sec-head">
-                <div><h2 id="h-plan">Action plan</h2><p className="sub">Gaps in priority order. Priority 1 items are automatic fails or mandatory requirements, so fix those first.</p></div>
-                <button type="button" className="btn" onClick={makePdf} disabled={busy || result.answered === 0}>{busy ? 'Creating PDF…' : 'Download PDF action plan'}</button>
-              </div>
-              {result.gaps.length === 0 ? (
-                <p className="sub">{result.answered ? 'No gaps among your answers. Well done.' : 'No gaps yet. Answer the questions above.'}</p>
-              ) : (
-                <ol className="gaps">
-                  {result.gaps.map((g, i) => {
-                    const o = state.owners[g.question.id]
-                    return (
-                      <li className="gap" key={g.question.id}>
-                        <div className="h"><span className={`pri p${g.priority}`}>Priority {g.priority}</span><span className={`tag ${g.section.fw}`}>{frameworkName(g.section.fw)}</span><span className="ans">Your answer: {ANSWER_LABEL[g.answer]}</span></div>
-                        <p className="t">{g.question.t}</p>
-                        <p><strong>Action:</strong> {g.question.a}</p>
-                        <p className="r">Reference: {g.question.r} · {dsptLabel(g.question.id)}</p>
-                        {state.evidence[g.question.id] && <p className="r">Evidence: {state.evidence[g.question.id]}</p>}
-                        <div className="owner">
-                          <input aria-label={`Owner for action ${i + 1}`} placeholder="Owner" maxLength={120} value={o?.who ?? ''} onChange={(e) => setOwner(g.question.id, 'who', e.target.value)} />
-                          <input aria-label={`Due date for action ${i + 1}`} placeholder="Due by" maxLength={60} value={o?.due ?? ''} onChange={(e) => setOwner(g.question.id, 'due', e.target.value)} />
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
-            </section>
-
-            <section className="card" aria-labelledby="h-next">
-              <h2 id="h-next">Next steps and official sources</h2>
-              <ul>
-                <li>Cyber Essentials standard: <a href="https://www.ncsc.gov.uk/cyberessentials/resources" rel="noopener noreferrer" target="_blank">NCSC Requirements for IT Infrastructure</a>. Certification bodies use the <a href="https://iasme.co.uk/cyber-essentials/" rel="noopener noreferrer" target="_blank">IASME question set</a>.</li>
-                <li>Data Security and Protection Toolkit: <a href="https://www.dsptoolkit.nhs.uk/" rel="noopener noreferrer" target="_blank">dsptoolkit.nhs.uk</a>. Practices submit every year and must reach Standards Met.</li>
-                <li>Your ICB's GP IT service and your Data Protection Officer service can supply evidence for many technical items.</li>
-              </ul>
-              <details className="chg">
-                <summary>Mandatory DSPT items this check doesn't cover ({uncoveredMandatory().length})</summary>
-                <p className="sub" style={{ marginTop: 6 }}>From the {DSPT_VERSION} toolkit for GP practices. Prepare these separately for your submission. The <a href="#drill">Outage drill</a> already produces evidence for 7.1.2, 7.1.7 and 7.3.2.</p>
-                <ul>{uncoveredMandatory().map((i) => <li key={i.ref}><strong>{i.ref}</strong> {i.text}</li>)}</ul>
-              </details>
-            </section>
-          </main>
-        </>
-      )}
-
-      <footer>
-        <div className="wrap">
-          <p><strong>Important:</strong> PracticeSecure Check is an independent self-assessment aid. It is not Cyber Essentials certification and it does not submit anything to the DSPT. It is not affiliated with or endorsed by the NHS, NHS England, NCSC or IASME.</p>
-          <p>Question set {QUESTION_SET.version}, reviewed {QUESTION_SET.reviewed}. <a href="#privacy">Privacy</a> · <a href="#accessibility">Accessibility statement</a></p>
-        </div>
-      </footer>
-
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
       <dialog ref={resetRef} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Start again?</h2>
         <p>Starting a reassessment? Keep your saved snapshots so you can compare. You can't undo this unless you saved to a file.</p>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, assets: s.assets, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
-          <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.'); window.scrollTo(0, 0) }}>Clear everything</button>
+          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, assets: s.assets, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.') }}>Clear answers, keep snapshots</button>
+          <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.') }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => resetRef.current?.close()}>Cancel</button>
         </div>
       </dialog>
       <div className="toast" role="status" aria-live="polite">{toast}</div>
-    </>
+    </div>
+  )
+}
+
+function Home({ state, result: r, firstOpen }: { state: State; result: Result; firstOpen: number }) {
+  const all = pct(r.all)
+  const b = band(all, r.criticalGaps.all)
+  const started = r.answered > 0
+  const next = firstOpen >= 0 ? firstOpen + 1 : null
+  const top = r.gaps.slice(0, 3)
+  const today = localDate()
+  const unsupported = state.assets.filter((a) => statusOf(a, today).status === 'unsupported').reduce((n, a) => n + Math.max(1, a.qty), 0)
+  return (
+    <main id="main" className="wrap home" tabIndex={-1}>
+      <h1 className="vh">PracticeSecure Check home</h1>
+      <section className={`hero-panel${started ? '' : ' fresh'}`} aria-labelledby="h-ready">
+        <ShieldGauge value={all} />
+        <div className="hero-copy">
+          <h2 id="h-ready">{state.meta.name || 'Your practice'}</h2>
+          {started ? (
+            <>
+              <p className="big-score"><span className="num">{all === null ? '–' : all}</span><span className="pc">%</span> <span className="lbl">ready</span></p>
+              <p className="status">
+                {r.criticalGaps.all === 0 && <span className={`band b-${b.key}`}>{b.label}</span>}
+                <span>{r.answered} of {TOTAL_QUESTIONS} answered</span>
+                {r.criticalGaps.all > 0 && <span className="p1">{r.criticalGaps.all} Priority 1 gap{r.criticalGaps.all > 1 ? 's' : ''}</span>}
+              </p>
+            </>
+          ) : (
+            <p className="lede">See how ready you are for Cyber Essentials and the DSPT. {TOTAL_QUESTIONS} plain-English questions, about 15 minutes, and nothing leaves this browser.</p>
+          )}
+          <a className="btn on-dark" href={next ? `#check/${next}` : '#plan'}>
+            {!started ? 'Start the readiness check' : next ? `Continue: ${SHORT[SECTIONS[next - 1].id]}` : 'See your action plan'}<Icon name="arrowR" size={20} />
+          </a>
+        </div>
+      </section>
+
+      <div className="home-grid">
+        <section className="panel" aria-labelledby="h-areas">
+          <h2 id="h-areas">Areas</h2>
+          <ol className="areas">
+            {r.sections.map((s, i) => {
+              const p = pct(s)
+              const n = s.section.qs.length
+              return (
+                <li key={s.section.id}>
+                  <a href={`#check/${i + 1}`}>
+                    <span className={`ring ${s.answered === n ? 'full' : s.answered ? 'part' : ''}`} style={{ ['--p' as string]: `${(s.answered / n) * 100}%` }} aria-hidden="true">{s.answered === n ? <Icon name="done" size={14} /> : i + 1}</span>
+                    <span className="a-t">{s.section.title}<span className="a-s">{s.answered} of {n} answered{s.gaps ? `, ${s.gaps} gap${s.gaps > 1 ? 's' : ''}` : ''}</span></span>
+                    <span className="a-p" style={{ color: colourFor(p, 0) }}>{p === null ? '' : `${p}%`}</span>
+                  </a>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+
+        <div className="stack">
+          <section className="panel" aria-labelledby="h-first">
+            <h2 id="h-first">Fix first</h2>
+            {top.length === 0 ? <p className="empty">{started ? 'No gaps among your answers yet.' : 'Your most important gaps will show here as you answer.'}</p> : (
+              <ul className="first">
+                {top.map((g) => <li key={g.question.id}><span className={`pri p${g.priority}`}>P{g.priority}</span><span>{g.question.t}</span></li>)}
+              </ul>
+            )}
+            {top.length > 0 && <a className="more-link" href="#plan">All {r.gaps.length} gaps and your PDF plan</a>}
+          </section>
+
+          <section className="panel" aria-labelledby="h-tools">
+            <h2 id="h-tools">Tools</h2>
+            <ToolLinks state={state} unsupported={unsupported} />
+          </section>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function ToolLinks({ state, unsupported }: { state: State; unsupported: number }) {
+  const drillDone = !!state.drill.date
+  return (
+    <ul className="tools">
+      <li><a href="#email"><span className="t-ic"><Icon name="mail" /></span><span><strong>Email spoofing check</strong><span className="t-s">{state.domain ? `Last checked: ${state.domain}` : 'Can someone send email as your practice?'}</span></span></a></li>
+      <li><a href="#drill"><span className="t-ic"><Icon name="drill" /></span><span><strong>Outage drill</strong><span className="t-s">{drillDone ? `Exercise dated ${state.drill.date}` : 'Practise a day without your clinical system'}</span></span></a></li>
+      <li><a href="#assets"><span className="t-ic"><Icon name="assets" /></span><span><strong>Asset register</strong><span className={`t-s${unsupported ? ' warn' : ''}`}>{state.assets.length === 0 ? 'Find software that is out of support' : unsupported ? `${unsupported} out of support` : `${state.assets.length} item${state.assets.length > 1 ? 's' : ''} listed, all supported`}</span></span></a></li>
+    </ul>
+  )
+}
+
+function Tools({ state }: { state: State }) {
+  const today = localDate()
+  const unsupported = state.assets.filter((a) => statusOf(a, today).status === 'unsupported').reduce((n, a) => n + Math.max(1, a.qty), 0)
+  return (
+    <main id="main" className="wrap" tabIndex={-1}>
+      <h1 className="page-h">Tools</h1>
+      <p className="sub">Each tool produces evidence you can keep for Cyber Essentials and the DSPT.</p>
+      <section className="panel"><ToolLinks state={state} unsupported={unsupported} /></section>
+    </main>
+  )
+}
+
+function Check({ sec, state, result, setAnswer, setEvidence }: { sec: number; state: State; result: Result; setAnswer: (id: string, a: Answer) => void; setEvidence: (id: string, v: string) => void }) {
+  const s = SECTIONS[sec - 1]
+  const sr = result.sections[sec - 1]
+  const prev = sec > 1 ? sec - 1 : null
+  const next = sec < SECTIONS.length ? sec + 1 : null
+  return (
+    <main id="main" className="wrap check" tabIndex={-1}>
+      <div className="steps-wrap">
+        <p className="overall" role="status" aria-live="polite"><span>{result.answered} of {TOTAL_QUESTIONS} answered</span><span className="bar" aria-hidden="true"><span style={{ width: `${(result.answered / TOTAL_QUESTIONS) * 100}%` }} /></span></p>
+        <nav className="secsteps" aria-label="Sections">
+          {SECTIONS.map((x, i) => {
+            const rs = result.sections[i]
+            const full = rs.answered === x.qs.length
+            return (
+              <a key={x.id} href={`#check/${i + 1}`} aria-current={i + 1 === sec ? 'step' : undefined} className={full ? 'full' : rs.answered ? 'part' : ''}>
+                <span className="n" aria-hidden="true">{full ? <Icon name="done" size={13} /> : i + 1}</span>
+                <span className="l">{SHORT[x.id]}</span>
+              </a>
+            )
+          })}
+        </nav>
+      </div>
+
+      <header className="sec-head">
+        <p className="sec-n">Section {sec} of {SECTIONS.length}. <span className={`tag ${s.fw}`}>{frameworkName(s.fw)}</span></p>
+        <h1 className="page-h">{s.title}</h1>
+        <p className="sub">{s.intro}</p>
+        {sec === 1 && <p className="notice">Answer for <strong>everything the practice is responsible for</strong>: desktops, laptops, phones and tablets used for practice work (including personally owned ones), servers, routers and cloud services. Choose <em>Not sure</em> rather than guessing. It counts as a gap so it gets checked.</p>}
+      </header>
+
+      <div className="qs">
+        {s.qs.map((q, i) => {
+          const a = state.answers[q.id]
+          return (
+            <fieldset className={`q${a ? ` a-${a}` : ''}`} key={q.id}>
+              <legend className="q-text"><span className="q-n" aria-hidden="true">{i + 1}</span><span>{q.t}{q.w === 'critical' && <span className="crit">Priority 1</span>}</span></legend>
+              {q.h && <p className="q-help">{q.h}</p>}
+              <div className="opts">
+                {OPTIONS.map((o) => (
+                  <label key={o} className={`o-${o}`}>
+                    <input type="radio" name={q.id} value={o} checked={a === o} onChange={() => setAnswer(q.id, o)} />
+                    <span>{ANSWER_LABEL[o]}</span>
+                  </label>
+                ))}
+              </div>
+              <details className="ev">
+                <summary>Evidence{state.evidence[q.id] ? <span className="ev-ok">Noted</span> : null}<span className="ev-std">{dsptLabel(q.id)}</span></summary>
+                <p className="ev-hint"><strong>Good evidence:</strong> {EVIDENCE[q.id]?.ev}</p>
+                <label className="f" htmlFor={`ev-${q.id}`}>Where is your evidence? (optional)</label>
+                <textarea id={`ev-${q.id}`} rows={2} maxLength={MAX_EVIDENCE} placeholder="For example: Shared drive › IG › MFA screenshots, March 2027" value={state.evidence[q.id] ?? ''} onChange={(e) => setEvidence(q.id, e.target.value)} />
+                <p className="ev-note">Describe where the evidence is kept. Don't paste passwords or patient information.</p>
+              </details>
+            </fieldset>
+          )
+        })}
+      </div>
+
+      <nav className="pager" aria-label="Section navigation">
+        {prev ? <a className="btn secondary" href={`#check/${prev}`}><Icon name="arrowL" size={20} />{SHORT[SECTIONS[prev - 1].id]}</a> : <span />}
+        <span className="pager-n">{sr.answered} of {s.qs.length} answered here</span>
+        {next ? <a className="btn" href={`#check/${next}`}>Next: {SHORT[SECTIONS[next - 1].id]}<Icon name="arrowR" size={20} /></a>
+          : <a className="btn" href="#plan">See your action plan<Icon name="arrowR" size={20} /></a>}
+      </nav>
+    </main>
   )
 }
 
@@ -299,7 +448,7 @@ function Results({ result: r }: { result: Result }) {
   ]
   const left = TOTAL_QUESTIONS - r.answered
   return (
-    <section className="card" id="results" aria-labelledby="h-results" tabIndex={-1}>
+    <section className="panel" id="results" aria-labelledby="h-results" tabIndex={-1}>
       <h2 id="h-results">Your results</h2>
       {r.answered === 0 ? <p className="sub">Answer at least one question to see your results. Scores update as you go.</p> : (
         <>
@@ -310,7 +459,7 @@ function Results({ result: r }: { result: Result }) {
                 <div className="score" key={label}>
                   <div className="n" style={{ color: colourFor(p, crit) }}>{p === null ? '–' : `${p}%`}</div>
                   <div className="l">{label}</div>
-                  <span className={`band b-${b.key}`}>{b.label}</span>
+                  {r.criticalGaps.all === 0 && <span className={`band b-${b.key}`}>{b.label}</span>}
                 </div>
               )
             })}
@@ -348,7 +497,7 @@ function Progress({ state, baseline, onSave, onDelete, onPick }: { state: State;
   const fmt = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }
   const snapName = (x: Snapshot) => `${fmt(x.date)}${x.label ? ` – ${x.label}` : ''}`
   return (
-    <section className="card" id="track" aria-labelledby="h-track">
+    <section className="panel" id="track" aria-labelledby="h-track">
       <h2 id="h-track">Track progress</h2>
       <p className="sub">Save a snapshot of today's answers, then reassess later (for example every quarter) to see what has improved. Snapshots stay in this browser and in your saved file.</p>
       <form className="snap-form" onSubmit={(e) => { e.preventDefault(); onSave(label); setLabel('') }}>

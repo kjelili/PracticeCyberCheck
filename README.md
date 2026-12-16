@@ -60,3 +60,4 @@ The app is served from `practicesecurecheck.org` on Vercel. In Vercel, open the 
 - `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to `https://practicesecurecheck.org` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
 - Released under the [MIT licence](LICENSE), so an NHS organisation can host and adapt its own copy.
 
+The Public Sans typeface is bundled through Fontsource under the SIL Open Font Licence 1.1.

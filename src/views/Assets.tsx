@@ -13,7 +13,7 @@ export function Assets({ state, onChange, onPdf, onCsv, busy }: Props) {
   const set = (id: string, patch: Partial<Asset>) => onChange(list.map((a) => (a.id === id ? { ...a, ...patch } : a)))
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-assets">
+      <section className="panel" aria-labelledby="h-assets">
         <h1 id="h-assets" className="h1">Is anything out of support?</h1>
         <p>List your computers, servers and main software. The app checks each one against Microsoft's support dates and flags anything that no longer gets security updates. Unsupported software is an automatic fail for Cyber Essentials and a ransomware risk. The list you build is your digital asset register for DSPT 7.1.1 and evidence for 8.1.4.</p>
         <p className="sub">Support dates checked {fmt(LIFECYCLE_CHECKED)} against <a href={LIFECYCLE_SOURCE} rel="noopener noreferrer" target="_blank">Microsoft's lifecycle pages</a>. For anything else, choose "Other" and enter its date from the supplier.</p>
@@ -27,7 +27,7 @@ export function Assets({ state, onChange, onPdf, onCsv, busy }: Props) {
         {c.unsupported > 0 && <p className="notice warn"><strong>{c.unsupported} item{c.unsupported > 1 ? 's are' : ' is'} out of support.</strong> Upgrade, replace or disconnect {c.unsupported > 1 ? 'them' : 'it'} from the internet before you apply for Cyber Essentials, and record the plan in your action plan.</p>}
       </section>
 
-      <section className="card" aria-labelledby="h-list">
+      <section className="panel" aria-labelledby="h-list">
         <h2 id="h-list">Devices and software</h2>
         {list.length === 0 && <p className="sub">Nothing listed yet. Start with each PC and laptop's version of Windows, then servers and Office.</p>}
         <ul className="assets">

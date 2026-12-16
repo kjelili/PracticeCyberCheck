@@ -20,7 +20,7 @@ export function Drill({ state, setDrill, setContact, onPdf, busy }: Props) {
 
   return (
     <main id="main" className="wrap" tabIndex={-1}>
-      <section className="card" aria-labelledby="h-drill">
+      <section className="panel" aria-labelledby="h-drill">
         <h1 id="h-drill" className="h1">Outage drill: {DRILL.title}</h1>
         <p>A 20–30 minute tabletop exercise for the whole team. Run it at a practice meeting. You finish with a signed exercise record (evidence for DSPT 7.1.2 and 7.1.7) and a printable emergency contacts card (DSPT 7.3.2).</p>
         <p className="sub">{DRILL.intro}</p>
@@ -31,7 +31,7 @@ export function Drill({ state, setDrill, setContact, onPdf, busy }: Props) {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="h-inject">
+      <section className="panel" aria-labelledby="h-inject">
         <ol className="steps" aria-label="Exercise updates">
           {INJECTS.map((i, n) => (
             <li key={i.id}>
@@ -62,7 +62,7 @@ export function Drill({ state, setDrill, setContact, onPdf, busy }: Props) {
         </div>
       </section>
 
-      <section className="card" id="drill-finish" aria-labelledby="h-finish">
+      <section className="panel" id="drill-finish" aria-labelledby="h-finish">
         <h2 id="h-finish">Actions and record</h2>
         <p className="sub">{gapCount === 0 ? 'No gaps marked yet.' : `${gapCount} update${gapCount > 1 ? 's' : ''} raised a gap. Turn each into an action with an owner and a date.`}</p>
         <label className="f" htmlFor="dAct">Actions agreed (owner and date)</label>
@@ -72,7 +72,7 @@ export function Drill({ state, setDrill, setContact, onPdf, busy }: Props) {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="h-contacts">
+      <section className="panel" aria-labelledby="h-contacts">
         <h2 id="h-contacts">Emergency contacts card</h2>
         <p className="sub">When systems are down you can't look numbers up. Fill this in, print it, and keep copies away from computers.</p>
         <div className="contacts-grid">

@@ -9,7 +9,7 @@ const TITLE = Object.fromEntries(ALL_QUESTIONS.map((q) => [q.id, q.t]))
 export function ThreatLens({ answers }: { answers: Record<string, string> }) {
   const rows = useMemo(() => THREATS.map((t) => ({ t, e: exposure(t, answers, CRITICAL) })), [answers])
   return (
-    <section className="card" id="threats" aria-labelledby="h-threats">
+    <section className="panel" id="threats" aria-labelledby="h-threats">
       <h2 id="h-threats">Threat lens: what attackers could use against you</h2>
       <p className="sub">These are the attacks hitting UK health and care organisations now. Each one shows how well your answers protect you, and which gaps to close first.</p>
       <ul className="threats">
