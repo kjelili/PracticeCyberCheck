@@ -4,7 +4,7 @@ import { THREATS, exposure } from '../data/threats'
 import { INJECTS } from '../data/drill'
 import { TOOL_COVERAGE, uncoveredMandatory } from '../data/evidence'
 import { DSPT_BY_REF } from '../data/dsptItems'
-import { assessDmarc, assessMtaSts, assessSpf, checkDomain, normaliseDomain, overall, txtValue } from './dns'
+import { assessDmarc, assessMtaSts, assessSpf, checkDomain, findMistakes, headline, normaliseDomain, overall, txtValue } from './dns'
 import { buildContactsCard, buildDrillRecord, drillFileName } from './drillPdf'
 import { emptyState, fromFile, sanitise, toFile } from './storage'
 
@@ -43,7 +43,8 @@ describe('domain checks', () => {
   })
   it('grades DMARC', () => {
     expect(assessDmarc([]).level).toBe('bad')
-    expect(assessDmarc(['v=DMARC1; p=none; rua=mailto:a@b.com']).level).toBe('bad')
+    expect(assessDmarc(['v=DMARC1; p=none; rua=mailto:a@b.com'])).toMatchObject({ level: 'warn', stage: 1 })
+    expect(assessDmarc(['v=DMARC1; p=none;'])).toMatchObject({ level: 'bad' })
     expect(assessDmarc(['v=DMARC1; p=quarantine; rua=mailto:a@b.com']).level).toBe('warn')
     expect(assessDmarc(['v=DMARC1; p=reject; pct=50; rua=mailto:a@b.com']).level).toBe('warn')
     expect(assessDmarc(['v=DMARC1; p=reject']).level).toBe('warn')
@@ -110,3 +111,36 @@ describe('outage drill', () => {
     expect(fromFile(toFile(full))).toEqual(full)
   })
 })
+
+describe('record mistakes and staged guidance', () => {
+  const d = 'kjelili.com'
+  it('spots a DMARC value on the main domain (the real-world mix-up)', () => {
+    const m = findMistakes(['v=DMARC1; p=none; rua=mailto:dmarc@kjelili.com'], ['v=DMARC1; p=none;'], d)
+    expect(m.map((x) => x.id)).toContain('misplaced-dmarc')
+  })
+  it('spots SPF on the _dmarc name, curly quotes and typos', () => {
+    expect(findMistakes([], ['v=spf1 mx -all'], d).map((x) => x.id)).toContain('misplaced-spf')
+    expect(findMistakes(['“v=spf1 mx -all”'], [], d).map((x) => x.id)).toContain('smart-quotes')
+    expect(findMistakes(['v=spf 1 mx -all'], [], d).map((x) => x.id)).toContain('spf-typo')
+    expect(findMistakes([], ['v=DMARC 1; p=none'], d).map((x) => x.id)).toContain('dmarc-typo')
+    expect(findMistakes([], ['v=DMARC1; p=none rua=mailto:a@kjelili.com'], d).map((x) => x.id)).toContain('dmarc-semicolons')
+  })
+  it('checks the reporting address', () => {
+    expect(findMistakes([], ['v=DMARC1; p=none; rua=dmarc@kjelili.com'], d).map((x) => x.id)).toContain('rua-format')
+    expect(findMistakes([], ['v=DMARC1; p=none; rua=mailto:me@gmail.com'], d).map((x) => x.id)).toContain('rua-external')
+    expect(findMistakes(['v=spf1 +a +mx +ip4:38.92.48.74 ~all'], ['v=DMARC1; p=none; rua=mailto:dmarc@kjelili.com'], d)).toEqual([])
+  })
+  const rep = (findings: Parameters<typeof overall>[0]['findings']) => ({ domain: d, findings, dnssec: false, checkedAt: '' })
+  it('gives a staged headline instead of a flat "not protected"', () => {
+    const step1 = rep([assessSpf(['v=spf1 mx ~all'], true), assessDmarc(['v=DMARC1; p=none; rua=mailto:dmarc@kjelili.com']), assessMtaSts([], true)])
+    expect(headline(step1)).toMatchObject({ level: 'warn' })
+    expect(headline(step1).text).toMatch(/Step 1 of 3/)
+    const step2 = rep([assessSpf(['v=spf1 mx -all'], true), assessDmarc(['v=DMARC1; p=quarantine; rua=mailto:dmarc@kjelili.com'])])
+    expect(headline(step2).text).toMatch(/Step 2 of 3/)
+    const done = rep([assessSpf(['v=spf1 mx -all'], true), assessDmarc(['v=DMARC1; p=reject; rua=mailto:dmarc@kjelili.com'])])
+    expect(headline(done).level).toBe('good')
+    const broken = rep([...findMistakes(['v=DMARC1; p=none'], [], d), assessSpf(['v=DMARC1; p=none'], true), assessDmarc([])])
+    expect(headline(broken).text).toMatch(/Fix the record mistake/)
+  })
+})
+

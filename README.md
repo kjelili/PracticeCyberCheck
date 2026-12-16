@@ -13,10 +13,13 @@ A cyber readiness self-assessment for UK GP practices, covering the five **Cyber
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies, no analytics and no patient data. A strict CSP is set in `vercel.json`.
 
-## Tools (v1.2)
+## Tools (v1.3)
 - **Threat lens:** links every answer to the six attack types hitting UK health and care now (ransomware, AI-written phishing, account takeover, website hijack and spoofing, supplier breach, service disruption), each with a cited source, and grades exposure as Exposed, Partly protected or Protected.
 - **Email spoofing check** (`#email`): reads a domain's public SPF, DMARC, MTA-STS and DNSSEC status through DNS-over-HTTPS (Cloudflare, with Google as a fallback) and explains each fix in plain English. Only the domain name is sent.
 - **Outage drill** (`#drill`): a five-update tabletop exercise ("clinical system down: suspected ransomware at a supplier"), with notes, gap flags, good practice to reveal after discussion, and a signed exercise record PDF (DSPT 7.1.2 and 7.1.7). It also produces a printable emergency contacts card (DSPT 7.3.2).
+- **Record mistake detection** (v1.3): spots a DMARC value pasted on the root record (which wipes SPF), SPF on `_dmarc`, curly quotes, typos and a bad `rua` address, and gives staged DMARC guidance (Step 1 monitor, Step 2 quarantine, Step 3 reject).
+- **DMARC report reader** (v1.3): drop in the `.zip`, `.gz` or `.xml` aggregate reports from Google, Microsoft and others. Parsed in the browser (size and zip-bomb limits), it shows who sends as your domain, which sources fail, and whether it is safe to tighten the policy.
+- **Asset register and out-of-support checker** (`#assets`, v1.3): list devices and software, checked against Microsoft lifecycle dates (checked 16 Dec 2026, in `src/data/lifecycle.ts`; review quarterly), with ESU handling and supplier dates for anything else. Exports a PDF and a CSV (formula-injection safe) as evidence for DSPT 7.1.1 and 8.1.4.
 - **Two new questions** (35 in total): the practice website and legacy sites, and registration with the NCSC's Early Warning service.
 
 ## Stack

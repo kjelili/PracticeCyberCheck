@@ -166,3 +166,24 @@ select { padding: 10px 12px; border: 1px solid #9aa6b5; border-radius: 8px; font
 @media (max-width: 700px) { .contacts-grid { grid-template-columns: 1fr } }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 a.btn { text-decoration: none }
+.drop { border: 2px dashed #9aa6b5; border-radius: 12px; padding: 18px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: #fafbfd }
+.drop.over { border-color: var(--accent); background: var(--green-bg) }
+.drop .hint { color: var(--muted); font-size: .9rem }
+label.btn { cursor: pointer }
+.drop:focus-within label.btn { outline: 3px solid #f5b301; outline-offset: 2px }
+.scroll { overflow-x: auto }
+.rr-table code { font-size: .85rem }
+.ptr { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere }
+.rr-res .score .n { font-size: clamp(1.6rem, 5vw, 2rem) }
+.assets { list-style: none; padding: 0; margin: 0 }
+.asset { border: 1px solid var(--line); border-left-width: 5px; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px }
+.asset.st-unsupported { border-left-color: var(--red) } .asset.st-soon { border-left-color: var(--amber) } .asset.st-ok, .asset.st-esu { border-left-color: var(--green) } .asset.st-unknown { border-left-color: #9aa6b5 }
+.asset-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 1fr) 90px; gap: 8px 12px }
+@media (max-width: 760px) { .asset-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
+.asset-grid input, .asset-grid select { width: 100% }
+.asset-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px }
+.asset-foot .hint { color: var(--muted); font-size: .88rem; flex: 1 1 240px }
+.inl { display: inline-flex; gap: 6px; align-items: center; font-size: .9rem }
+.inl input { width: 18px; height: 18px }
+input[type=number] { padding: 10px 12px; border: 1px solid #9aa6b5; border-radius: 8px; font: inherit; font-size: 16px; width: 100% }
+.scroll:focus-visible { outline: 3px solid var(--focus, #ffb81c); outline-offset: 2px }

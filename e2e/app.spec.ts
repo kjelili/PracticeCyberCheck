@@ -129,6 +129,49 @@ test.describe('tools', () => {
     expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
   })
 
+  test('email check spots a DMARC value pasted on the root record', async ({ page }) => {
+    await page.route(/cloudflare-dns\.com|dns\.google/, async (r) => {
+      const u = new URL(r.request().url()); const name = u.searchParams.get('name'); const type = u.searchParams.get('type')
+      const Answer = type === 'TXT' && name === 'swap.example' ? [{ name, type: 16, data: '"v=DMARC1; p=none; rua=mailto:d@swap.example"' }] : []
+      await r.fulfill({ contentType: 'application/dns-json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ Status: 0, Answer }) })
+    })
+    await page.goto('/#email')
+    await page.getByLabel('Practice domain or website address').fill('swap.example')
+    await page.getByRole('button', { name: 'Check domain' }).click()
+    await expect(page.getByText(/Fix the record mistake/)).toBeVisible()
+    await expect(page.getByText(/DMARC record on the wrong name/).first()).toBeVisible()
+  })
+
+  test('DMARC report reader summarises uploaded reports', async ({ page }) => {
+    await page.route(/cloudflare-dns\.com|dns\.google/, (r) => r.abort())
+    await page.goto('/#email')
+    await page.locator('#rr-files').setInputFiles(['src/lib/__fixtures__/google.xml', 'src/lib/__fixtures__/microsoft.xml'])
+    await expect(page.getByText('38.92.48.74')).toBeVisible()
+    await expect(page.getByText('203.0.113.9')).toBeVisible()
+    await expect(page.getByText(/Keep collecting until you have at least 14 days/)).toBeVisible()
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  })
+
+  test('asset register flags unsupported software and exports', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Asset register' }).click()
+    await expect(page.getByRole('heading', { name: 'Is anything out of support?' })).toBeVisible()
+    await page.getByRole('button', { name: '+ Add a device or software' }).click()
+    await page.getByLabel('Device or item 1', { exact: true }).fill('Reception PC')
+    await page.getByLabel('Software', { exact: true }).selectOption('win10-22h2')
+    await page.getByLabel('How many', { exact: true }).fill('4')
+    await expect(page.getByText('4 items are out of support.')).toBeVisible()
+    await page.getByLabel('Enrolled in paid Extended Security Updates').check()
+    await expect(page.getByText('Extended updates (ESU)')).toBeVisible()
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+    const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download asset register (PDF)' }).click()])
+    expect(pdf.suggestedFilename()).toMatch(/^asset-register-.*\.pdf$/)
+    const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as spreadsheet (CSV)' }).click()])
+    expect(csv.suggestedFilename()).toMatch(/\.csv$/)
+    await page.reload()
+    await expect(page.getByLabel('Device or item 1', { exact: true })).toHaveValue('Reception PC')
+  })
+
   test('email check handles bad input and network failure', async ({ page }) => {
     await page.route(/cloudflare-dns\.com|dns\.google/, (r) => r.abort())
     await page.goto('/#email')

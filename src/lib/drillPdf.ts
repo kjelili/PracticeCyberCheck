@@ -2,7 +2,9 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { CONTACT_FIELDS, DRILL, INJECTS } from '../data/drill'
 import { formatDate, pdfSafe } from './pdf'
-import type { State } from './storage'
+import { localDate, type State } from './storage'
+import { LIFECYCLE_CHECKED } from '../data/lifecycle'
+import { STATUS_LABEL, counts, endOf, nameOf, sortAssets, statusOf } from './assets'
 
 const BRAND: [number, number, number] = [30, 58, 95]
 const MUTED: [number, number, number] = [86, 100, 118]
@@ -102,4 +104,37 @@ export function buildContactsCard(s: State): jsPDF {
 export function drillFileName(s: State, kind: 'exercise' | 'contacts'): string {
   const slug = (s.meta.name || 'practice').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'practice'
   return kind === 'exercise' ? `bcp-exercise-${slug}-${s.drill.date}.pdf` : `emergency-contacts-${slug}.pdf`
+}
+
+export function buildAssetRegister(s: State, today = localDate()): jsPDF {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
+  header(doc, 'Digital asset register and support status', `${s.meta.name || 'GP practice'}  ·  ${formatDate(today)}`)
+  const c = counts(s.assets, today)
+  doc.setTextColor(20, 32, 46).setFont('helvetica', 'normal').setFontSize(9.5)
+  doc.text(pdfSafe(`${c.unsupported} unsupported · ${c.soon} ending within 6 months · ${c.esu} on extended updates (ESU) · ${c.ok} supported · ${c.unknown} unknown. Support dates checked ${formatDate(LIFECYCLE_CHECKED)} against Microsoft lifecycle pages.`), 16, 36, { maxWidth: 265 })
+  autoTable(doc, {
+    startY: 42,
+    head: [['Device or item', 'Software', 'Qty', 'Owner', 'Support ends', 'Status']],
+    body: sortAssets(s.assets, today).map((a) => {
+      const end = endOf(a)
+      return [pdfSafe(a.label) || '—', pdfSafe(nameOf(a)) || '—', String(a.qty), pdfSafe(a.owner) || '—', end === null ? 'No fixed end' : end ? formatDate(end) : 'Unknown', STATUS_LABEL[statusOf(a, today).status]]
+    }),
+    styles: { fontSize: 9, cellPadding: 2 },
+    headStyles: { fillColor: BRAND },
+    columnStyles: { 2: { cellWidth: 12, halign: 'right' }, 5: { cellWidth: 42 } },
+    didParseCell: (d) => {
+      if (d.section !== 'body' || d.column.index !== 5) return
+      const v = String(d.cell.raw)
+      if (v === 'Unsupported') { d.cell.styles.textColor = RED; d.cell.styles.fontStyle = 'bold' }
+      else if (v === 'Support ends soon') d.cell.styles.textColor = [161, 92, 7]
+    },
+    margin: { left: 16, right: 16 },
+  })
+  footer(doc, 'PracticeSecure Check · evidence for DSPT 2026-27 GP items 7.1.1 (digital asset register) and 8.1.4 (unsupported software) · Cyber Essentials v3.3 security update management')
+  return doc
+}
+
+export function assetFileName(s: State, ext: 'pdf' | 'csv'): string {
+  const slug = (s.meta.name || 'practice').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'practice'
+  return `asset-register-${slug}-${localDate()}.${ext}`
 }

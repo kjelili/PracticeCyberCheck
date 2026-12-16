@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { checkDomain, normaliseDomain, overall, type DomainReport, type Level } from '../lib/dns'
+import { ReportReader } from './ReportReader'
+import { checkDomain, headline, normaliseDomain, type DomainReport, type Level } from '../lib/dns'
 
 const LV: Record<Level, string> = { good: 'Good', warn: 'Improve', bad: 'Fix now', info: 'Info' }
 
@@ -20,7 +21,7 @@ export function EmailCheck({ domain, onDomain }: { domain: string; onDomain: (d:
     } finally { setBusy(false) }
   }
 
-  const o = report ? overall(report) : null
+  const h = report ? headline(report) : null
   return (
     <main id="main" className="wrap" tabIndex={-1}>
       <section className="card" aria-labelledby="h-email">
@@ -36,10 +37,10 @@ export function EmailCheck({ domain, onDomain }: { domain: string; onDomain: (d:
         {err && <p id="dom-err" className="notice warn" role="alert">{err}</p>}
       </section>
 
-      {report && o && (
+      {report && h && (
         <section className="card" aria-labelledby="h-res" aria-live="polite">
           <h2 id="h-res">Results for {report.domain}</h2>
-          <p className={`dom-overall dom-${o}`}>{o === 'good' ? 'Well protected against email spoofing.' : o === 'warn' ? 'Partly protected: a few improvements will stop most spoofing.' : 'Not protected: anyone can send convincing fake emails from this domain.'}</p>
+          <p className={`dom-overall dom-${h.level}`}>{h.text}</p>
           <ul className="findings">
             {report.findings.map((f) => (
               <li key={f.id} className={`fd fd-${f.level}`}>
@@ -54,6 +55,8 @@ export function EmailCheck({ domain, onDomain }: { domain: string; onDomain: (d:
           <p className="sub">Next step: send these results to whoever manages your domain, such as your website provider or ICB GP IT, and ask them to reach DMARC p=reject. Then mark the related answers in the assessment.</p>
         </section>
       )}
+
+      <ReportReader />
     </main>
   )
 }

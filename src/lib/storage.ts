@@ -1,4 +1,5 @@
 import { ALL_QUESTIONS, QUESTION_SET, type Answer } from '../data/questions'
+import { sanitiseAssets, type Asset } from './assets'
 
 export interface Owner { who: string; due: string }
 export interface Meta { name: string; by: string; date: string }
@@ -27,6 +28,7 @@ export interface State {
   drill: Drill
   contacts: Record<string, string>
   domain: string
+  assets: Asset[]
 }
 
 export const STORAGE_KEY = 'practicesecure-check-v1'
@@ -48,7 +50,7 @@ export function localDate(d = new Date()): string {
 }
 
 export const emptyDrill = (): Drill => ({ date: localDate(), facilitator: '', attendees: '', notes: {}, gaps: {}, actions: '' })
-export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() }, drill: emptyDrill(), contacts: {}, domain: '' })
+export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() }, drill: emptyDrill(), contacts: {}, domain: '', assets: [] })
 const INJECT_IDS = new Set(['i1', 'i2', 'i3', 'i4', 'i5'])
 const CONTACT_IDS = new Set(['lead', 'deputy', 'gpit', 'supplier', 'telephony', 'dpo', 'icb', 'lab', 'building', 'other'])
 
@@ -98,6 +100,7 @@ export function sanitise(raw: unknown): State {
   for (const [k, v] of Object.entries(obj(d.gaps))) if (INJECT_IDS.has(k) && v) out.drill.gaps[k] = true
   for (const [k, v] of Object.entries(obj(r.contacts))) { const t = str(v, 160); if (CONTACT_IDS.has(k) && t.trim()) out.contacts[k] = t }
   out.domain = str(r.domain, 253)
+  out.assets = sanitiseAssets(r.assets)
   const m = obj(r.meta)
   out.meta = { name: str(m.name, 200), by: str(m.by, 200), date: ISO_DATE.test(String(m.date ?? '')) ? String(m.date) : localDate() }
   return out

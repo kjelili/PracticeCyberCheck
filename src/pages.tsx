@@ -11,6 +11,8 @@ export function Privacy() {
         <li><strong>No patient data.</strong> The tool never asks for patient information. Please don't type any into the free-text fields.</li>
         <li><strong>No cookies, analytics or advertising trackers</strong> are used.</li>
         <li><strong>Email spoofing check:</strong> when you use it, the domain name you type (for example riversidesurgery.co.uk) is sent to Cloudflare's public DNS service, or Google's if Cloudflare is unavailable, to read its public DNS records. Nothing else is sent. These services' own privacy policies apply to that lookup.</li>
+        <li><strong>DMARC report reader:</strong> report files you choose are read inside your browser and never uploaded. If you press "Look up server names", the sending servers' IP addresses from those reports (mail servers, not people) are sent to Cloudflare's DNS service to find their names.</li>
+        <li><strong>Asset register:</strong> your device and software list stays on this device with your other answers.</li>
         <li><strong>Outage drill and emergency contacts</strong> are stored in your browser like your answers, and in files you choose to save.</li>
       </ul>
       <h2>Hosting</h2>

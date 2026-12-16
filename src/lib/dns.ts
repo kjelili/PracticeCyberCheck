@@ -4,7 +4,7 @@
  */
 
 export type Level = 'good' | 'warn' | 'bad' | 'info'
-export interface Finding { id: string; title: string; level: Level; detail: string; fix?: string; record?: string }
+export interface Finding { id: string; title: string; level: Level; detail: string; fix?: string; record?: string; stage?: 0 | 1 | 2 | 3 }
 export interface DomainReport { domain: string; findings: Finding[]; dnssec: boolean; checkedAt: string }
 
 const RESOLVERS = [
@@ -49,6 +49,34 @@ export function txtValue(data: string): string {
 }
 const txts = (r: DohResponse, type = 16) => (r.Answer ?? []).filter((a) => a.type === type).map((a) => txtValue(a.data))
 
+const SMART = /[\u2018\u2019\u201c\u201d]/
+
+/** Mistakes people make when typing records into a DNS control panel. Checked before grading. */
+export function findMistakes(root: string[], dmarc: string[], domain: string): Finding[] {
+  const out: Finding[] = []
+  const rootDmarc = root.filter((r) => /^v\s*=\s*dmarc1/i.test(r))
+  if (rootDmarc.length) out.push({ id: 'misplaced-dmarc', title: 'DMARC record on the wrong name', level: 'bad', record: rootDmarc[0], detail: `A DMARC value is on the main domain (${domain}) instead of _dmarc.${domain}. Receivers ignore it there, and it may have replaced your SPF record.`, fix: `Move it: put this value on a TXT record named _dmarc.${domain}, and make sure the TXT record on ${domain} itself holds your SPF (starting v=spf1).` })
+  const dmarcSpf = dmarc.filter((r) => /^v\s*=\s*spf1/i.test(r))
+  if (dmarcSpf.length) out.push({ id: 'misplaced-spf', title: 'SPF record on the wrong name', level: 'bad', record: dmarcSpf[0], detail: `An SPF value is on _dmarc.${domain}. SPF only works on ${domain} itself.`, fix: `Move it to a TXT record named ${domain}.` })
+  for (const r of [...root, ...dmarc]) {
+    if (SMART.test(r)) { out.push({ id: 'smart-quotes', title: 'Curly quotes in a record', level: 'bad', record: r, detail: 'This record contains curly quotes (‘ ’ “ ”), usually from copying out of Word or an email. They break the record.', fix: 'Retype the value using plain keyboard quotes, or none at all.' }); break }
+  }
+  const nearSpf = root.filter((r) => /^v\s*=\s*spf\s*1|^v=spf(?!1)|^spf1|^v:spf1/i.test(r) && !/^v=spf1(\s|$)/i.test(r))
+  if (nearSpf.length) out.push({ id: 'spf-typo', title: 'SPF record has a typo', level: 'bad', record: nearSpf[0], detail: 'This looks like an SPF record, but it does not start exactly with v=spf1, so it is ignored.', fix: 'Start the value with v=spf1 followed by a space (no spaces inside v=spf1).' })
+  const nearDmarc = dmarc.filter((r) => /dmarc/i.test(r) && !/^v=DMARC1(\s*;|$)/i.test(r))
+  if (nearDmarc.length) out.push({ id: 'dmarc-typo', title: 'DMARC record has a typo', level: 'bad', record: nearDmarc[0], detail: 'This looks like a DMARC record, but it does not start exactly with v=DMARC1;, so it is ignored.', fix: 'Start the value with v=DMARC1; then p=none (or quarantine or reject).' })
+  for (const r of dmarc.filter((x) => /^v=DMARC1/i.test(x))) {
+    if (/\b(p|rua|ruf|pct|sp)\s*=[^;]*\s(p|rua|ruf|pct|sp)\s*=/i.test(r)) { out.push({ id: 'dmarc-semicolons', title: 'DMARC tags not separated', level: 'bad', record: r, detail: 'Two DMARC settings run together without a semicolon, so receivers cannot read them.', fix: 'Separate every setting with a semicolon, for example: v=DMARC1; p=none; rua=mailto:dmarc@example.com' }); break }
+    const rua = r.match(/(?:^|;)\s*rua\s*=\s*([^;]+)/i)?.[1]?.trim()
+    if (rua && !rua.split(',').every((u) => /^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(u.trim()))) { out.push({ id: 'rua-format', title: 'DMARC reporting address is malformed', level: 'warn', record: r, detail: `The reporting address "${rua}" is not in the form mailto:name@domain, so no reports will arrive.`, fix: 'Use rua=mailto:dmarc@yourdomain (with "mailto:" and no spaces).' }) }
+    else if (rua) {
+      const external = rua.split(',').map((u) => u.trim().replace(/^mailto:/i, '').split('@')[1]?.toLowerCase()).filter((h) => h && h !== domain && !h.endsWith(`.${domain}`))
+      if (external.length) out.push({ id: 'rua-external', title: 'Reports go to another domain', level: 'info', detail: `Reports are sent to ${external.join(', ')}. Many providers only send reports to another domain if that domain authorises it, so some reports may never arrive.`, fix: `Use an address on ${domain}, or a DMARC reporting service that sets up the authorisation for you.` })
+    }
+  }
+  return out
+}
+
 export function assessSpf(records: string[], sendsMail: boolean): Finding {
   const spf = records.filter((r) => /^v=spf1(\s|$)/i.test(r))
   const base = { id: 'spf', title: 'SPF (who may send email as you)' }
@@ -69,9 +97,10 @@ export function assessDmarc(records: string[]): Finding {
   const tag = (k: string) => r.match(new RegExp(`(?:^|;)\\s*${k}\\s*=\\s*([^;]+)`, 'i'))?.[1]?.trim().toLowerCase()
   const p = tag('p'), pct = Number(tag('pct') ?? '100'), rua = tag('rua')
   const noRua = rua ? '' : ' No reporting address (rua) is set, so you cannot see who is sending as you.'
-  if (p === 'reject' && pct === 100) return { ...base, level: rua ? 'good' : 'warn', record: r, detail: `DMARC is set to reject fakes.${noRua}`, fix: rua ? undefined : 'Add rua=mailto:<address> to receive reports.' }
-  if (p === 'quarantine' || (p === 'reject' && pct < 100)) return { ...base, level: 'warn', record: r, detail: `DMARC sends fakes to spam (or only applies to ${pct}% of mail).${noRua}`, fix: 'When reports show no legitimate mail failing, move to p=reject with pct=100.' }
-  return { ...base, level: 'bad', record: r, detail: `DMARC is monitoring only (p=${p ?? 'missing'}), so fake emails are still delivered.${noRua}`, fix: 'Use the reports to fix legitimate senders, then move to p=quarantine and then p=reject.' }
+  if (p === 'reject' && pct === 100) return { ...base, stage: 3, level: rua ? 'good' : 'warn', record: r, detail: `Step 3 of 3 complete: DMARC rejects fakes.${noRua}`, fix: rua ? undefined : 'Add rua=mailto:<address> so you keep seeing who sends as you.' }
+  if (p === 'quarantine' || (p === 'reject' && pct < 100)) return { ...base, stage: 2, level: 'warn', record: r, detail: `Step 2 of 3: fakes go to spam${pct < 100 ? `, but only for ${pct}% of mail` : ''}.${noRua}`, fix: 'When reports show no legitimate mail failing for 2–4 weeks, move to p=reject (and remove pct, or set it to 100).' }
+  if (p === 'none' && rua) return { ...base, stage: 1, level: 'warn', record: r, detail: 'Step 1 of 3: monitoring. Fake emails are still delivered, but reports now show who sends as you. This is the right place to start.', fix: 'Read the reports for 2–4 weeks (use the report reader below). When only your own senders appear, change p=none to p=quarantine.' }
+  return { ...base, stage: p === 'none' ? 1 : 0, level: 'bad', record: r, detail: `DMARC is monitoring only (p=${p ?? 'missing'}) with no reporting address, so fakes are delivered and you can't see them.`, fix: 'Add a reporting address (rua=mailto:dmarc@yourdomain) now, then move to p=quarantine and p=reject as the reports confirm your senders.' }
 }
 
 export function assessMtaSts(records: string[], sendsMail: boolean): Finding {
@@ -89,7 +118,9 @@ export async function checkDomain(domain: string, fetcher: typeof fetch = fetch,
   const mxHosts = (mx.Answer ?? []).filter((a) => a.type === 15).map((a) => a.data.split(' ').pop()?.replace(/\.$/, '') ?? '')
   const nullMx = mxHosts.length === 1 && mxHosts[0] === ''
   const sendsMail = mxHosts.length > 0 && !nullMx
+  const mistakes = findMistakes(txts(root), txts(dmarc), domain)
   const findings: Finding[] = [
+    ...mistakes,
     { id: 'mx', title: 'Email for this domain', level: 'info', detail: sendsMail ? `Mail is handled by ${mxHosts.slice(0, 3).join(', ')}${mxHosts.length > 3 ? ' and others' : ''}.` : 'This domain does not appear to receive email. It still needs SPF and DMARC so it cannot be spoofed.' },
     assessSpf(txts(root), sendsMail),
     assessDmarc(txts(dmarc)),
@@ -101,4 +132,16 @@ export async function checkDomain(domain: string, fetcher: typeof fetch = fetch,
 export function overall(r: DomainReport): Level {
   const lv = r.findings.map((f) => f.level)
   return lv.includes('bad') ? 'bad' : lv.includes('warn') ? 'warn' : 'good'
+}
+
+/** Plain-English headline that recognises a planned DMARC rollout instead of only shouting "not protected". */
+export function headline(r: DomainReport): { level: Level; text: string } {
+  const o = overall(r)
+  const mistakes = r.findings.filter((f) => ['misplaced-dmarc', 'misplaced-spf', 'smart-quotes', 'spf-typo', 'dmarc-typo', 'dmarc-semicolons'].includes(f.id))
+  if (mistakes.length) return { level: 'bad', text: `Fix the record mistake${mistakes.length > 1 ? 's' : ''} below first: receivers are ignoring part of your setup.` }
+  const stage = r.findings.find((f) => f.id === 'dmarc')?.stage ?? 0
+  if (o === 'good') return { level: 'good', text: 'Well protected: fake emails from this domain are rejected.' }
+  if (stage === 2) return { level: 'warn', text: 'Step 2 of 3: fake emails now go to spam. Nearly there.' }
+  if (stage === 1 && o !== 'bad') return { level: 'warn', text: 'Step 1 of 3: monitoring is on. Fakes still get through, but you are on the right path.' }
+  return { level: 'bad', text: 'Not protected: anyone can send convincing fake emails from this domain.' }
 }

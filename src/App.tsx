@@ -8,11 +8,12 @@ import { Privacy, AccessibilityStatement } from './pages'
 import { ThreatLens } from './views/ThreatLens'
 import { EmailCheck } from './views/EmailCheck'
 import { Drill } from './views/Drill'
+import { Assets } from './views/Assets'
 import type { Drill as DrillState } from './lib/storage'
 
 const OPTIONS: Answer[] = ['yes', 'partly', 'no', 'unsure', 'na']
-type Route = 'home' | 'privacy' | 'accessibility' | 'email' | 'drill'
-const ROUTES: Route[] = ['privacy', 'accessibility', 'email', 'drill']
+type Route = 'home' | 'privacy' | 'accessibility' | 'email' | 'drill' | 'assets'
+const ROUTES: Route[] = ['privacy', 'accessibility', 'email', 'drill', 'assets']
 const routeFromHash = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'home'
 
 const colourFor = (p: number | null, crit: number) => (crit > 0 ? 'var(--red)' : p === null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--red)')
@@ -86,6 +87,19 @@ export default function App() {
     } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
   }
 
+  async function assetsPdf() {
+    setBusy(true)
+    try {
+      const m = await import('./lib/drillPdf')
+      download(m.assetFileName(state, 'pdf'), m.buildAssetRegister(state).output('blob'))
+      setToast('Asset register downloaded.')
+    } catch { setToast("Sorry, the PDF couldn't be created. Please try again.") } finally { setBusy(false) }
+  }
+  async function assetsCsv() {
+    const [{ toCsv }, { localDate }, m] = await Promise.all([import('./lib/assets'), import('./lib/storage'), import('./lib/drillPdf')])
+    download(m.assetFileName(state, 'csv'), new Blob(['\ufeff' + toCsv(state.assets, localDate())], { type: 'text/csv;charset=utf-8' }))
+    setToast('Spreadsheet downloaded.')
+  }
   async function makePdf() {
     setBusy(true)
     try {
@@ -133,11 +147,14 @@ export default function App() {
           <a href="#" aria-current={route === 'home' ? 'page' : undefined}>Assessment</a>
           <a href="#email" aria-current={route === 'email' ? 'page' : undefined}>Email spoofing check</a>
           <a href="#drill" aria-current={route === 'drill' ? 'page' : undefined}>Outage drill</a>
+          <a href="#assets" aria-current={route === 'assets' ? 'page' : undefined}>Asset register</a>
         </div>
       </nav>
 
       {route === 'privacy' ? <Privacy /> : route === 'accessibility' ? <AccessibilityStatement /> : route === 'email' ? (
         <EmailCheck domain={state.domain} onDomain={(d) => setState((s) => ({ ...s, domain: d }))} />
+      ) : route === 'assets' ? (
+        <Assets state={state} onChange={(assets) => setState((s) => ({ ...s, assets }))} onPdf={assetsPdf} busy={busy} onCsv={assetsCsv} />
       ) : route === 'drill' ? (
         <Drill state={state} setDrill={setDrill} setContact={setContact} onPdf={drillPdf} busy={busy} />
       ) : (
@@ -264,7 +281,7 @@ export default function App() {
         <h2 id="dlg-h">Start again?</h2>
         <p>Starting a reassessment? Keep your saved snapshots so you can compare. You can't undo this unless you saved to a file.</p>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
+          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, assets: s.assets, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.'); window.scrollTo(0, 0) }}>Clear answers, keep snapshots</button>
           <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.'); window.scrollTo(0, 0) }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => resetRef.current?.close()}>Cancel</button>
         </div>
