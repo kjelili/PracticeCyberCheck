@@ -129,7 +129,7 @@ export default function App() {
       <header className="top">
         <div className="wrap">
           <a className="logo" href="#">
-            <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="none" stroke="#fff" strokeWidth="2" /><path d="m10.5 16 4 4 7-8" stroke="#34d399" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <img src="/logo.svg" width="34" height="34" alt="" />
             PracticeSecure Check
           </a>
           {route === 'home' && (

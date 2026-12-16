@@ -70,7 +70,7 @@ export function buildDrillRecord(s: State): jsPDF {
     rowPageBreak: 'avoid',
     margin: { left: 16, right: 16 },
   })
-  footer(doc, `PracticeSecure Check · exercise ${DRILL.version} · keep with your business continuity plan`)
+  footer(doc, `practicesecurecheck.org · exercise ${DRILL.version} · keep with your business continuity plan`)
   return doc
 }
 
@@ -97,7 +97,7 @@ export function buildContactsCard(s: State): jsPDF {
     '4. If personal data may be at risk, involve your DPO. Reportable breaches go through the DSPT incident tool within 72 hours.',
     '5. Report cyber incidents to the NCSC at report.ncsc.gov.uk.',
   ].flatMap((l) => doc.splitTextToSize(l, 178) as string[]), 16, y + 6)
-  footer(doc, 'PracticeSecure Check · evidence for DSPT 2026-27 GP item 7.3.2 (emergency contacts kept securely, separate from your computer, and up to date)')
+  footer(doc, 'practicesecurecheck.org · evidence for DSPT 2026-27 GP item 7.3.2 (emergency contacts kept securely, separate from your computer, and up to date)')
   return doc
 }
 
@@ -130,7 +130,7 @@ export function buildAssetRegister(s: State, today = localDate()): jsPDF {
     },
     margin: { left: 16, right: 16 },
   })
-  footer(doc, 'PracticeSecure Check · evidence for DSPT 2026-27 GP items 7.1.1 (digital asset register) and 8.1.4 (unsupported software) · Cyber Essentials v3.3 security update management')
+  footer(doc, 'practicesecurecheck.org · evidence for DSPT 2026-27 GP items 7.1.1 (digital asset register) and 8.1.4 (unsupported software) · Cyber Essentials v3.3 security update management')
   return doc
 }
 

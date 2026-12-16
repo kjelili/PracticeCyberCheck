@@ -170,7 +170,7 @@ export function buildActionPlan(state: State, r: Result, baseline?: Snapshot): j
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i)
     doc.setTextColor(...MUTED).setFont('helvetica', 'normal').setFontSize(7.5)
-    doc.text('PracticeSecure Check · independent self-assessment · not affiliated with the NHS, NHS England, NCSC or IASME', M, doc.internal.pageSize.getHeight() - 8)
+    doc.text('PracticeSecure Check (practicesecurecheck.org) · independent self-assessment · not affiliated with the NHS, NHS England, NCSC or IASME', M, doc.internal.pageSize.getHeight() - 8)
     doc.text(`${i} / ${pages}`, W - M, doc.internal.pageSize.getHeight() - 8, { align: 'right' })
   }
   return doc

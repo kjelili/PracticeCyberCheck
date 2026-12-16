@@ -2,6 +2,8 @@
 
 A cyber readiness self-assessment for UK GP practices, covering the five **Cyber Essentials** controls (Requirements for IT Infrastructure v3.3, Danzell question set) and the **DSPT** data security standards.
 
+**Live at [practicesecurecheck.org](https://practicesecurecheck.org/).** Source: [github.com/kjelili/PracticeCyberCheck](https://github.com/kjelili/PracticeCyberCheck).
+
 ## What it does
 - 33 questions, each weighted Priority 1, 2 or 3. Priority 1 covers automatic fails and mandatory items, such as MFA on cloud services, the 14-day patching rule, unsupported software, the 95% training target and offline backups.
 - Gives an overall score, a Cyber Essentials score, a DSPT score and a score for each area. Any Priority 1 gap blocks a "Ready" result.
@@ -50,8 +52,11 @@ npx playwright install chromium; if ($?) { npm run test:e2e }
 ## Disclaimer
 This is an independent self-assessment aid. It is not Cyber Essentials certification and it does not submit anything to the DSPT. It is not affiliated with the NHS, NHS England, NCSC or IASME.
 
+## Domain
+The app is served from `practicesecurecheck.org` on Vercel. In Vercel, open the project's Settings → Domains and add `practicesecurecheck.org` and `www.practicesecurecheck.org` (redirect `www` to the bare domain). Then, at the domain registrar, add the DNS records that Vercel shows: usually an `A` record for `practicesecurecheck.org` and a `CNAME` record for `www`. HTTPS certificates are issued automatically.
+
 ## Security and licence
 - Report vulnerabilities privately, as set out in [SECURITY.md](SECURITY.md). The live site also publishes `/.well-known/security.txt` (RFC 9116). Renew its `Expires` date every year.
-- `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
+- `.github/workflows/security-scan.yml` runs a passive OWASP ZAP baseline scan of the live site every Monday, or on demand. Set the repository variable `SITE_URL` to `https://practicesecurecheck.org` to switch it on. Reports are kept for 90 days as security evidence for DTAC.
 - Released under the [MIT licence](LICENSE), so an NHS organisation can host and adapt its own copy.
 
