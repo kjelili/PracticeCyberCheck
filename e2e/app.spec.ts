@@ -5,8 +5,77 @@ const axe = (page: import('@playwright/test').Page) => new AxeBuilder({ page }).
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('practicesecure-check-v1', JSON.stringify({ onboarded: true })) })
   await page.reload()
+})
+
+test.describe('first visit', () => {
+  test('welcome screens explain the app and lead to the quick start', async ({ page }) => {
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    const dlg = page.getByRole('dialog', { name: 'Know where your practice stands' })
+    await expect(dlg).toBeVisible()
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+    await dlg.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByRole('heading', { name: 'Your answers stay with you' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByLabel('Practice name (optional)').fill('Riverside Surgery')
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+    await page.getByRole('button', { name: /Quick start/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: /questions that matter most/ })).toBeVisible()
+    await expect(page.locator('fieldset.q')).toHaveCount(9)
+    expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+    await page.reload()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Riverside Surgery' })).toBeVisible()
+  })
+
+  test('skip closes the welcome for good', async ({ page }) => {
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await page.getByRole('button', { name: 'Skip' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
+test('jargon can be tapped for a plain-English meaning', async ({ page }) => {
+  await page.goto('/#check/4')
+  const mfa = page.getByRole('button', { name: 'MFA', exact: true }).first()
+  await expect(mfa).toHaveAttribute('aria-expanded', 'false')
+  await mfa.click()
+  await expect(mfa).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('note').filter({ hasText: /second check when someone signs in/ })).toBeVisible()
+  // tapping a term doesn't answer the question
+  expect(await page.locator('fieldset.q input:checked').count()).toBe(0)
+  expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+})
+
+test('welcome back picks up the section you were last on', async ({ page }) => {
+  await page.goto('/#check/3')
+  await page.getByRole('group', { name: /14 days of release/i }).getByText('Yes', { exact: true }).click()
+  await page.goto('/')
+  await expect(page.getByText(/Welcome back/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue: Updates' })).toHaveAttribute('href', '#check/3')
+})
+
+test('gaps can be emailed to the IT supplier', async ({ page }) => {
+  await page.goto('/#check/4')
+  await page.getByRole('group', { name: /multi-factor authentication/i }).getByText('No', { exact: true }).click()
+  await page.goto('/#check/1')
+  await page.getByRole('group', { name: /Is every device that connects/i }).getByText('Partly', { exact: true }).click()
+  await page.goto('/#plan')
+  await page.getByLabel("IT supplier's email (optional)").fill('helpdesk@example-it.co.uk')
+  const all = page.getByRole('link', { name: /Email this gap to your IT supplier/ })
+  await expect(all).toHaveAttribute('href', /^mailto:helpdesk@example-it\.co\.uk\?subject=/)
+  await page.getByRole('radio', { name: /All \(2\)/ }).check()
+  await expect(page.getByRole('link', { name: /Email 2 gaps to your IT supplier/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ask your IT supplier' }).first()).toHaveAttribute('href', /^mailto:helpdesk@/)
+  expect((await axe(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as text' }).click()])
+  expect(dl.suggestedFilename()).toBe('email-to-it-supplier.txt')
 })
 
 test('home page has no accessibility violations', async ({ page }) => {
@@ -15,14 +84,14 @@ test('home page has no accessibility violations', async ({ page }) => {
 })
 
 test('home dashboard leads into the check', async ({ page }) => {
-  await page.getByRole('link', { name: 'Start the readiness check' }).click()
+  await page.getByRole('link', { name: 'Start the full check' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Firewalls and internet gateways' })).toBeVisible()
   await page.getByRole('group', { name: /Is every device that connects/i }).getByText('Yes', { exact: true }).click()
   await page.getByRole('link', { name: /Next: Configuration/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Secure configuration' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByText('1 of 35 answered')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Continue: Firewalls' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue: Configuration' })).toBeVisible()
   const r = await axe(page).analyze()
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 })

@@ -302,3 +302,53 @@ input[type=number] { padding: 10px 12px; border: 1px solid #9aa6b5; border-radiu
 .btn.ghost-danger:hover { background: var(--red-bg) }
 label.btn:hover { background: #096a50 }
 @media (max-width: 599px) { .hero-panel.fresh .hero-copy h2 { min-height: 84px } }
+
+/* ---------- Welcome, quick start, IT supplier, explain ---------- */
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: help; text-decoration: underline dotted var(--brand-2); text-decoration-thickness: 2px; text-underline-offset: 4px; display: inline; font-weight: inherit }
+.term[aria-expanded=true] { text-decoration-style: solid; color: var(--brand-2) }
+.term-def { display: block; margin: 6px 0 8px; padding: 8px 12px; background: #eaf1f9; border-left: 3px solid var(--brand-2); border-radius: 8px; font-size: .9rem; font-weight: 400; color: var(--ink); line-height: 1.45 }
+.term-def[hidden] { display: none }
+.q-where { margin: 0 0 0 38px; font-size: .84rem; color: var(--muted); clear: both }
+@media (max-width: 599px) { .q-where { margin-left: 0 } }
+.welcome-back { margin: 14px 0 -6px; color: #dbe5f1 }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.btn.on-dark-2 { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); margin-top: 18px }
+.btn.on-dark-2:hover { background: rgba(255,255,255,.1) }
+@media (max-width: 599px) { .hero-actions .btn { width: 100% } .btn.on-dark-2 { margin-top: 0 } }
+.supplier { border-left: 5px solid var(--accent) }
+.sup-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 4px }
+.sup-row > div { flex: 1 1 260px }
+.sup-row input { width: 100% }
+.seg { border: 0; padding: 0; margin: 0; display: flex; gap: 0; border: 1px solid #b7c2cf; border-radius: 12px; overflow: hidden }
+.seg legend { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.seg label { cursor: pointer } .seg input { position: absolute; opacity: 0 }
+.seg span { display: block; padding: 10px 14px; font-weight: 650; font-size: .9rem; min-height: 44px }
+.seg label + label span { border-left: 1px solid #d6dde6 }
+.seg input:checked + span { background: var(--brand); color: #fff }
+.seg input:focus-visible + span { outline: 3px solid #f5b301; outline-offset: -3px }
+.err { color: var(--red); font-size: .88rem; margin: 4px 0 0 }
+.ask { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .9rem; font-weight: 700; color: var(--brand-2); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: none; min-height: 36px }
+.ask:hover { text-decoration: underline }
+dialog.welcome { border: 0; border-radius: 22px; padding: 22px 24px 20px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 30px 80px rgba(10, 25, 45, .35); color: var(--ink) }
+dialog.welcome::backdrop { background: rgba(14, 30, 52, .6); backdrop-filter: blur(3px) }
+.w-top { display: flex; justify-content: space-between; align-items: center }
+.w-skip { font: inherit; font-weight: 700; color: var(--brand-2); background: none; border: 0; padding: 10px 6px; cursor: pointer; min-height: 44px }
+.w-dots { display: flex; gap: 6px; margin: 14px 0 10px }
+.w-dots span { width: 8px; height: 8px; border-radius: 99px; background: #cfd8e3; transition: width .25s, background .25s }
+.w-dots span.on { width: 24px; background: var(--accent) }
+dialog.welcome h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 10px; outline: none }
+.w-body p { margin: 0 0 12px }
+.w-body input { width: 100% }
+.w-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 12px }
+.w-list li { display: flex; gap: 12px; align-items: flex-start }
+.w-list svg { flex: none; color: var(--accent); margin-top: 1px }
+.w-choose { font-weight: 700; margin: 16px 0 8px }
+.w-choices { display: grid; gap: 10px }
+.w-choice { font: inherit; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; color: var(--ink) }
+.w-choice:hover { border-color: var(--accent) }
+.w-choice strong { font-size: 1.05rem; color: var(--brand) }
+.w-choice span { color: var(--muted); font-size: .92rem }
+.w-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px }
+main input[type=email], dialog.welcome input { width: 100%; padding: 10px 12px; border: 1px solid #9aa6b5; border-radius: 10px; font: inherit; font-size: max(16px, 1rem); background: #fff; color: var(--ink) }
+.w-body .w-choose { margin: 18px 0 8px }
+.term-def strong { font-weight: 750 }

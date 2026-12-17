@@ -11,11 +11,15 @@ import { EmailCheck } from './views/EmailCheck'
 import { Drill } from './views/Drill'
 import { Assets } from './views/Assets'
 import { Icon, ShieldGauge } from './Icon'
+import { Explain } from './Explain'
+import { mailto, supplierEmail, validEmail, type Message } from './lib/supplier'
+import type { Gap } from './lib/scoring'
 import type { Drill as DrillState } from './lib/storage'
 
 const OPTIONS: Answer[] = ['yes', 'partly', 'no', 'unsure', 'na']
-type Route = 'home' | 'check' | 'plan' | 'tools' | 'email' | 'drill' | 'assets' | 'more' | 'privacy' | 'accessibility'
-const ROUTES: Route[] = ['check', 'plan', 'tools', 'email', 'drill', 'assets', 'more', 'privacy', 'accessibility']
+const CRITICAL = SECTIONS.flatMap((s) => s.qs.filter((q) => q.w === 'critical'))
+type Route = 'home' | 'quick' | 'check' | 'plan' | 'tools' | 'email' | 'drill' | 'assets' | 'more' | 'privacy' | 'accessibility'
+const ROUTES: Route[] = ['quick', 'check', 'plan', 'tools', 'email', 'drill', 'assets', 'more', 'privacy', 'accessibility']
 const SHORT: Record<string, string> = { fw: 'Firewalls', sc: 'Configuration', su: 'Updates', ua: 'User access', mp: 'Malware', d1: 'Data and governance', d2: 'People', d3: 'Incidents', d4: 'Technology and suppliers' }
 
 function parseHash(): { route: Route; sec: number } {
@@ -26,7 +30,7 @@ function parseHash(): { route: Route; sec: number } {
 }
 
 const colourFor = (p: number | null, crit: number) => (crit > 0 ? 'var(--red)' : p === null ? 'var(--muted)' : p >= 85 ? 'var(--green)' : p >= 60 ? 'var(--amber)' : 'var(--red)')
-const TITLES: Record<Route, string> = { home: 'Home', check: 'Readiness check', plan: 'Action plan', tools: 'Tools', email: 'Email spoofing check', drill: 'Outage drill', assets: 'Asset register', more: 'Practice and file', privacy: 'Privacy', accessibility: 'Accessibility' }
+const TITLES: Record<Route, string> = { home: 'Home', quick: 'Quick start', check: 'Readiness check', plan: 'Action plan', tools: 'Tools', email: 'Email spoofing check', drill: 'Outage drill', assets: 'Asset register', more: 'Practice and file', privacy: 'Privacy', accessibility: 'Accessibility' }
 
 function download(name: string, blob: Blob) {
   const a = document.createElement('a')
@@ -39,7 +43,7 @@ function download(name: string, blob: Blob) {
 }
 
 export default function App() {
-  const [state, setState] = useState<State>(() => loadState())
+  const [state, setState] = useState<State>(() => { const s = loadState(); const h = parseHash(); return h.route === 'check' ? { ...s, lastSec: h.sec } : s })
   const [{ route, sec }, setNav] = useState(parseHash)
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,6 +57,7 @@ export default function App() {
   useEffect(() => {
     const on = () => {
       const next = parseHash()
+      if (next.route === 'check') setState((s) => (s.lastSec === next.sec ? s : { ...s, lastSec: next.sec }))
       setNav((prev) => {
         if (next.route !== prev.route || next.sec !== prev.sec) {
           window.scrollTo(0, 0)
@@ -143,7 +148,7 @@ export default function App() {
     ['tools', '', 'Tools', 'tools'], ['more', 'Practice and file', 'More', 'more'],
   ]
   const isTool = route === 'email' || route === 'drill' || route === 'assets' || route === 'tools'
-  const current = (r: Route) => (route === r || (r === 'tools' && isTool) ? 'page' : undefined)
+  const current = (r: Route) => (route === r || (r === 'tools' && isTool) || (r === 'check' && route === 'quick') ? 'page' : undefined)
 
   return (
     <div className="app">
@@ -172,6 +177,7 @@ export default function App() {
           : route === 'drill' ? <Drill state={state} setDrill={setDrill} setContact={setContact} onPdf={drillPdf} busy={busy} />
           : route === 'tools' ? <Tools state={state} />
           : route === 'check' ? <Check sec={sec} state={state} result={result} setAnswer={setAnswer} setEvidence={setEvidence} />
+          : route === 'quick' ? <Quick state={state} setAnswer={setAnswer} setEvidence={setEvidence} />
           : route === 'more' ? (
             <main id="main" className="wrap" tabIndex={-1}>
               <h1 className="page-h">Practice and file</h1>
@@ -183,6 +189,9 @@ export default function App() {
                   <div><label className="f" htmlFor="pBy">Completed by</label><input id="pBy" value={state.meta.by} maxLength={200} autoComplete="name" onChange={(e) => setMeta('by', e.target.value)} /></div>
                   <div><label className="f" htmlFor="pDate">Date</label><input id="pDate" type="date" value={state.meta.date} onChange={(e) => setMeta('date', e.target.value)} /></div>
                 </div>
+                <label className="f" htmlFor="pIt">IT supplier's email (optional)</label>
+                <input id="pIt" type="email" value={state.itEmail} maxLength={120} autoComplete="off" placeholder="e.g. servicedesk@yourITcompany.co.uk" onChange={(e) => setState((s) => ({ ...s, itEmail: e.target.value }))} />
+                <p className="hint">Used for the "Email your IT supplier" buttons on your action plan.</p>
               </section>
               <section className="panel" aria-labelledby="h-file">
                 <h2 id="h-file">Your assessment file</h2>
@@ -207,6 +216,7 @@ export default function App() {
               </div>
               <Results result={result} />
               <ThreatLens answers={state.answers} />
+              {result.gaps.length > 0 && <SupplierPanel state={state} gaps={result.gaps} setEmail={(v) => setState((s) => ({ ...s, itEmail: v }))} toast={setToast} />}
               <section className="panel" aria-labelledby="h-plan">
                 <h2 id="h-plan">Gaps to fix</h2>
                 <p className="sub">Priority 1 items are automatic fails or mandatory requirements, so fix those first. Add an owner and a date to turn this into a plan.</p>
@@ -219,10 +229,11 @@ export default function App() {
                       return (
                         <li className={`gap g-p${g.priority}`} key={g.question.id}>
                           <div className="h"><span className={`pri p${g.priority}`}>Priority {g.priority}</span><span className={`tag ${g.section.fw}`}>{frameworkName(g.section.fw)}</span><span className="ans">Your answer: {ANSWER_LABEL[g.answer]}</span></div>
-                          <p className="t">{g.question.t}</p>
+                          <p className="t"><Explain text={g.question.t} /></p>
                           <p><strong>Action:</strong> {g.question.a}</p>
                           <p className="r">Reference: {g.question.r}. {dsptLabel(g.question.id)}</p>
                           {state.evidence[g.question.id] && <p className="r">Evidence: {state.evidence[g.question.id]}</p>}
+                          <AskSupplier gap={g} state={state} toast={setToast} />
                           <div className="owner">
                             <input aria-label={`Owner for action ${i + 1}`} placeholder="Owner" maxLength={120} value={o?.who ?? ''} onChange={(e) => setOwner(g.question.id, 'who', e.target.value)} />
                             <input aria-label={`Due date for action ${i + 1}`} placeholder="Due by" maxLength={60} value={o?.due ?? ''} onChange={(e) => setOwner(g.question.id, 'due', e.target.value)} />
@@ -261,13 +272,14 @@ export default function App() {
         ))}
       </nav>
 
+      {!state.onboarded && <Welcome state={state} setState={setState} />}
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
       <dialog ref={resetRef} aria-labelledby="dlg-h" className="dlg">
         <h2 id="dlg-h">Start again?</h2>
         <p>Starting a reassessment? Keep your saved snapshots so you can compare. You can't undo this unless you saved to a file.</p>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, assets: s.assets, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.') }}>Clear answers, keep snapshots</button>
-          <button type="button" className="btn danger" onClick={() => { setState(emptyState()); resetRef.current?.close(); setToast('Everything cleared.') }}>Clear everything</button>
+          <button type="button" className="btn" onClick={() => { setState((s) => ({ ...emptyState(), snapshots: s.snapshots, drill: s.drill, contacts: s.contacts, domain: s.domain, assets: s.assets, itEmail: s.itEmail, onboarded: true, meta: { ...emptyState().meta, name: s.meta.name } })); resetRef.current?.close(); setToast('Answers cleared. Your snapshots are kept.') }}>Clear answers, keep snapshots</button>
+          <button type="button" className="btn danger" onClick={() => { setState({ ...emptyState(), onboarded: true }); resetRef.current?.close(); setToast('Everything cleared.') }}>Clear everything</button>
           <button type="button" className="btn secondary" onClick={() => resetRef.current?.close()}>Cancel</button>
         </div>
       </dialog>
@@ -281,6 +293,9 @@ function Home({ state, result: r, firstOpen }: { state: State; result: Result; f
   const b = band(all, r.criticalGaps.all)
   const started = r.answered > 0
   const next = firstOpen >= 0 ? firstOpen + 1 : null
+  const lastOpen = state.lastSec > 0 && SECTIONS[state.lastSec - 1]?.qs.some((q) => !state.answers[q.id])
+  const resume = lastOpen ? state.lastSec : next ?? 1
+  const quickLeft = CRITICAL.filter((q) => !state.answers[q.id]).length
   const top = r.gaps.slice(0, 3)
   const today = localDate()
   const unsupported = state.assets.filter((a) => statusOf(a, today).status === 'unsupported').reduce((n, a) => n + Math.max(1, a.qty), 0)
@@ -301,11 +316,15 @@ function Home({ state, result: r, firstOpen }: { state: State; result: Result; f
               </p>
             </>
           ) : (
-            <p className="lede">See how ready you are for Cyber Essentials and the DSPT. {TOTAL_QUESTIONS} plain-English questions, about 15 minutes, and nothing leaves this browser.</p>
+            <p className="lede">See how ready you are for Cyber Essentials and the DSPT. {TOTAL_QUESTIONS} plain-English questions take about 15 minutes, or start with the {CRITICAL.length} that matter most. Nothing leaves this browser.</p>
           )}
-          <a className="btn on-dark" href={next ? `#check/${next}` : '#plan'}>
-            {!started ? 'Start the readiness check' : next ? `Continue: ${SHORT[SECTIONS[next - 1].id]}` : 'See your action plan'}<Icon name="arrowR" size={20} />
-          </a>
+          {started && next && <p className="welcome-back">Welcome back. {resume !== next ? `You were last on ${SHORT[SECTIONS[resume - 1].id]}.` : 'Pick up where you left off.'}</p>}
+          <div className="hero-actions">
+            <a className="btn on-dark" href={!started ? '#check/1' : next ? `#check/${resume}` : '#plan'}>
+              {!started ? 'Start the full check' : next ? `Continue: ${SHORT[SECTIONS[resume - 1].id]}` : 'See your action plan'}<Icon name="arrowR" size={20} />
+            </a>
+            {quickLeft > 0 && <a className="btn on-dark-2" href="#quick">{started ? `Priority 1 questions (${quickLeft} left)` : `Quick start: ${CRITICAL.length} key questions`}</a>}
+          </div>
         </div>
       </section>
 
@@ -351,7 +370,7 @@ function Home({ state, result: r, firstOpen }: { state: State; result: Result; f
 }
 
 function ToolLinks({ state, unsupported }: { state: State; unsupported: number }) {
-  const drillDone = !!state.drill.date
+  const drillDone = Object.keys(state.drill.notes).length > 0 || !!state.drill.attendees.trim()
   return (
     <ul className="tools">
       <li><a href="#email"><span className="t-ic"><Icon name="mail" /></span><span><strong>Email spoofing check</strong><span className="t-s">{state.domain ? `Last checked: ${state.domain}` : 'Can someone send email as your practice?'}</span></span></a></li>
@@ -404,30 +423,7 @@ function Check({ sec, state, result, setAnswer, setEvidence }: { sec: number; st
       </header>
 
       <div className="qs">
-        {s.qs.map((q, i) => {
-          const a = state.answers[q.id]
-          return (
-            <fieldset className={`q${a ? ` a-${a}` : ''}`} key={q.id}>
-              <legend className="q-text"><span className="q-n" aria-hidden="true">{i + 1}</span><span>{q.t}{q.w === 'critical' && <span className="crit">Priority 1</span>}</span></legend>
-              {q.h && <p className="q-help">{q.h}</p>}
-              <div className="opts">
-                {OPTIONS.map((o) => (
-                  <label key={o} className={`o-${o}`}>
-                    <input type="radio" name={q.id} value={o} checked={a === o} onChange={() => setAnswer(q.id, o)} />
-                    <span>{ANSWER_LABEL[o]}</span>
-                  </label>
-                ))}
-              </div>
-              <details className="ev">
-                <summary>Evidence{state.evidence[q.id] ? <span className="ev-ok">Noted</span> : null}<span className="ev-std">{dsptLabel(q.id)}</span></summary>
-                <p className="ev-hint"><strong>Good evidence:</strong> {EVIDENCE[q.id]?.ev}</p>
-                <label className="f" htmlFor={`ev-${q.id}`}>Where is your evidence? (optional)</label>
-                <textarea id={`ev-${q.id}`} rows={2} maxLength={MAX_EVIDENCE} placeholder="For example: Shared drive › IG › MFA screenshots, March 2027" value={state.evidence[q.id] ?? ''} onChange={(e) => setEvidence(q.id, e.target.value)} />
-                <p className="ev-note">Describe where the evidence is kept. Don't paste passwords or patient information.</p>
-              </details>
-            </fieldset>
-          )
-        })}
+        {s.qs.map((q, i) => <QuestionCard key={q.id} q={q} n={i + 1} state={state} setAnswer={setAnswer} setEvidence={setEvidence} />)}
       </div>
 
       <nav className="pager" aria-label="Section navigation">
@@ -564,5 +560,170 @@ function ChangeList({ title, items, tone }: { title: string; items: ReturnType<t
       <summary>{title} ({items.length})</summary>
       <ul>{items.map((c) => <li key={c.question.id}><span className={`pri p${c.priority}`}>P{c.priority}</span> {c.question.t} <span className="was">{lab(c.before)} → {lab(c.after)}</span></li>)}</ul>
     </details>
+  )
+}
+
+type Q = (typeof SECTIONS)[number]['qs'][number]
+function QuestionCard({ q, n, state, setAnswer, setEvidence, where }: { q: Q; n: number; state: State; setAnswer: (id: string, a: Answer) => void; setEvidence: (id: string, v: string) => void; where?: string }) {
+  const a = state.answers[q.id]
+  return (
+    <fieldset className={`q${a ? ` a-${a}` : ''}`}>
+      <legend className="q-text"><span className="q-n" aria-hidden="true">{n}</span><span><Explain text={q.t} />{q.w === 'critical' && <span className="crit">Priority 1</span>}</span></legend>
+      {where && <p className="q-where">{where}</p>}
+      {q.h && <p className="q-help"><Explain text={q.h} /></p>}
+      <div className="opts">
+        {OPTIONS.map((o) => (
+          <label key={o} className={`o-${o}`}>
+            <input type="radio" name={q.id} value={o} checked={a === o} onChange={() => setAnswer(q.id, o)} />
+            <span>{ANSWER_LABEL[o]}</span>
+          </label>
+        ))}
+      </div>
+      <details className="ev">
+        <summary>Evidence{state.evidence[q.id] ? <span className="ev-ok">Noted</span> : null}<span className="ev-std">{dsptLabel(q.id)}</span></summary>
+        <p className="ev-hint"><strong>Good evidence:</strong> {EVIDENCE[q.id]?.ev}</p>
+        <label className="f" htmlFor={`ev-${q.id}`}>Where is your evidence? (optional)</label>
+        <textarea id={`ev-${q.id}`} rows={2} maxLength={MAX_EVIDENCE} placeholder="For example: Shared drive › IG › MFA screenshots, March 2027" value={state.evidence[q.id] ?? ''} onChange={(e) => setEvidence(q.id, e.target.value)} />
+        <p className="ev-note">Describe where the evidence is kept. Don't paste passwords or patient information.</p>
+      </details>
+    </fieldset>
+  )
+}
+
+function Quick({ state, setAnswer, setEvidence }: { state: State; setAnswer: (id: string, a: Answer) => void; setEvidence: (id: string, v: string) => void }) {
+  const done = CRITICAL.filter((q) => state.answers[q.id]).length
+  const sectionOf = (id: string) => SECTIONS.find((s) => s.qs.some((q) => q.id === id))!
+  return (
+    <main id="main" className="wrap check" tabIndex={-1}>
+      <header className="sec-head">
+        <p className="sec-n">Quick start</p>
+        <h1 className="page-h">The {CRITICAL.length} questions that matter most</h1>
+        <p className="sub">Each of these is an automatic fail for Cyber Essentials or a mandatory DSPT item. Answer these first, then do the full check when you have 15 minutes.</p>
+        <p className="overall" role="status" aria-live="polite"><span>{done} of {CRITICAL.length} answered</span><span className="bar" aria-hidden="true"><span style={{ width: `${(done / CRITICAL.length) * 100}%` }} /></span></p>
+      </header>
+      <div className="qs">
+        {CRITICAL.map((q, i) => <QuestionCard key={q.id} q={q} n={i + 1} state={state} setAnswer={setAnswer} setEvidence={setEvidence} where={sectionOf(q.id).title} />)}
+      </div>
+      <nav className="pager" aria-label="Next steps">
+        <a className="btn secondary" href="#check/1">Do the full check</a>
+        <a className="btn" href="#plan">See your action plan<Icon name="arrowR" size={20} /></a>
+      </nav>
+    </main>
+  )
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true } catch { return false }
+}
+const asText = (m: Message) => `Subject: ${m.subject}\n\n${m.body}\n`
+
+function SupplierPanel({ state, gaps, setEmail, toast }: { state: State; gaps: Gap[]; setEmail: (v: string) => void; toast: (m: string) => void }) {
+  const p1 = gaps.filter((g) => g.priority === 1)
+  const [scope, setScope] = useState<'p1' | 'all'>(p1.length ? 'p1' : 'all')
+  const chosen = scope === 'p1' ? p1 : gaps
+  const m = supplierEmail(chosen, state.meta.name, state.meta.by)
+  const href = mailto(state.itEmail, m)
+  const bad = state.itEmail.trim() !== '' && !validEmail(state.itEmail)
+  return (
+    <section className="panel supplier" aria-labelledby="h-sup">
+      <h2 id="h-sup">Send your gaps to your IT supplier</h2>
+      <p className="sub">Most fixes are done by your IT supplier or your ICB's GP IT service. We'll write the email; you send it from your own email app.</p>
+      <div className="sup-row">
+        <div>
+          <label className="f" htmlFor="supEmail">IT supplier's email (optional)</label>
+          <input id="supEmail" type="email" value={state.itEmail} maxLength={120} autoComplete="off" placeholder="servicedesk@yourITcompany.co.uk" onChange={(e) => setEmail(e.target.value)} aria-invalid={bad || undefined} aria-describedby={bad ? 'supErr' : undefined} />
+          {bad && <p className="err" id="supErr">Check this email address.</p>}
+        </div>
+        {p1.length > 0 && p1.length < gaps.length && (
+          <fieldset className="seg">
+            <legend className="f">Which gaps?</legend>
+            <label><input type="radio" name="scope" checked={scope === 'p1'} onChange={() => setScope('p1')} /><span>Priority 1 ({p1.length})</span></label>
+            <label><input type="radio" name="scope" checked={scope === 'all'} onChange={() => setScope('all')} /><span>All ({gaps.length})</span></label>
+          </fieldset>
+        )}
+      </div>
+      <div className="actions">
+        {href ? <a className="btn" href={href}><Icon name="mail" size={20} />Email {chosen.length === 1 ? 'this gap' : `${chosen.length} gaps`} to your IT supplier</a>
+          : <button type="button" className="btn" onClick={async () => toast((await copyText(asText(m))) ? 'Email copied. Paste it into a new email to your IT supplier.' : "Copying isn't available here. Use Download instead.")}><Icon name="mail" size={20} />Copy the email ({chosen.length} gaps)</button>}
+        <button type="button" className="btn secondary" onClick={() => {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([asText(m).replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' })); a.download = 'email-to-it-supplier.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+          toast('Email downloaded as a text file.')
+        }}><Icon name="down" size={20} />Download as text</button>
+      </div>
+      {!href && <p className="hint">This email is too long to open in an email app directly, so copy or download it instead.</p>}
+    </section>
+  )
+}
+
+function AskSupplier({ gap, state, toast }: { gap: Gap; state: State; toast: (m: string) => void }) {
+  const m = supplierEmail([gap], state.meta.name, state.meta.by)
+  const href = mailto(state.itEmail, m)
+  return href
+    ? <a className="ask" href={href}><Icon name="mail" size={18} />Ask your IT supplier</a>
+    : <button type="button" className="ask" onClick={async () => toast((await copyText(asText(m))) ? 'Email copied.' : "Copying isn't available here.")}><Icon name="mail" size={18} />Copy an email to your IT supplier</button>
+}
+
+function Welcome({ state, setState }: { state: State; setState: (fn: (s: State) => State) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [step, setStep] = useState(0)
+  const headRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
+  useEffect(() => { headRef.current?.focus() }, [step])
+  const finish = (to?: string) => {
+    ref.current?.close()
+    setState((s) => ({ ...s, onboarded: true }))
+    if (to) location.hash = to
+  }
+  const steps = [
+    {
+      h: 'Know where your practice stands',
+      body: <>
+        <p>PracticeSecure Check helps GP practices get ready for <strong>Cyber Essentials</strong> and the <strong>Data Security and Protection Toolkit</strong>.</p>
+        <ul className="w-list">
+          <li><Icon name="check" size={20} /><span>A readiness check in plain English</span></li>
+          <li><Icon name="plan" size={20} /><span>An action plan you can send to your IT supplier</span></li>
+          <li><Icon name="tools" size={20} /><span>Tools that produce evidence: email check, outage drill, asset register</span></li>
+        </ul>
+      </>,
+    },
+    {
+      h: 'Your answers stay with you',
+      body: <>
+        <ul className="w-list">
+          <li><Icon name="done" size={20} /><span>Everything is kept in this browser. There's no account and nothing is uploaded.</span></li>
+          <li><Icon name="file" size={20} /><span>Save a file at any time to back up or move to another computer.</span></li>
+          <li><Icon name="alert" size={20} /><span>It's a self-assessment aid, not certification, and it isn't run by the NHS.</span></li>
+        </ul>
+      </>,
+    },
+    {
+      h: "Let's get started",
+      body: <>
+        <label className="f" htmlFor="wName">Practice name (optional)</label>
+        <input id="wName" value={state.meta.name} maxLength={200} autoComplete="organization" onChange={(e) => setState((s) => ({ ...s, meta: { ...s.meta, name: e.target.value } }))} />
+        <p className="w-choose">How would you like to start?</p>
+        <div className="w-choices">
+          <button type="button" className="w-choice" onClick={() => finish('#quick')}><strong>Quick start</strong><span>The {CRITICAL.length} questions that matter most. About 5 minutes.</span></button>
+          <button type="button" className="w-choice" onClick={() => finish('#check/1')}><strong>Full check</strong><span>All {TOTAL_QUESTIONS} questions, one section at a time. About 15 minutes.</span></button>
+        </div>
+      </>,
+    },
+  ]
+  const st = steps[step]
+  return (
+    <dialog ref={ref} className="welcome" aria-labelledby="w-h" onCancel={(e) => { e.preventDefault(); finish() }}>
+      <div className="w-top">
+        <img src="/logo.svg" width="40" height="40" alt="" />
+        <button type="button" className="w-skip" onClick={() => finish()}>Skip</button>
+      </div>
+      <p className="w-dots"><span className="vh">Step {step + 1} of {steps.length}</span>{steps.map((_, i) => <span key={i} className={i === step ? 'on' : ''} aria-hidden="true" />)}</p>
+      <h2 id="w-h" ref={headRef} tabIndex={-1}>{st.h}</h2>
+      <div className="w-body">{st.body}</div>
+      <div className="w-nav">
+        {step > 0 ? <button type="button" className="btn secondary" onClick={() => setStep(step - 1)}>Back</button> : <span />}
+        {step < steps.length - 1 ? <button type="button" className="btn" onClick={() => setStep(step + 1)}>Next<Icon name="arrowR" size={20} /></button>
+          : <button type="button" className="btn secondary" onClick={() => finish()}>Look around first</button>}
+      </div>
+    </dialog>
   )
 }

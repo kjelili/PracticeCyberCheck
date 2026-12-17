@@ -29,6 +29,9 @@ export interface State {
   contacts: Record<string, string>
   domain: string
   assets: Asset[]
+  onboarded: boolean // has seen the welcome screens
+  itEmail: string // IT supplier's email, for "send to your IT supplier"
+  lastSec: number // last section of the check visited (1-based), for "welcome back"
 }
 
 export const STORAGE_KEY = 'practicesecure-check-v1'
@@ -50,7 +53,7 @@ export function localDate(d = new Date()): string {
 }
 
 export const emptyDrill = (): Drill => ({ date: localDate(), facilitator: '', attendees: '', notes: {}, gaps: {}, actions: '' })
-export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() }, drill: emptyDrill(), contacts: {}, domain: '', assets: [] })
+export const emptyState = (): State => ({ answers: {}, owners: {}, evidence: {}, snapshots: [], meta: { name: '', by: '', date: localDate() }, drill: emptyDrill(), contacts: {}, domain: '', assets: [], onboarded: false, itEmail: '', lastSec: 0 })
 const INJECT_IDS = new Set(['i1', 'i2', 'i3', 'i4', 'i5'])
 const CONTACT_IDS = new Set(['lead', 'deputy', 'gpit', 'supplier', 'telephony', 'dpo', 'icb', 'lab', 'building', 'other'])
 
@@ -101,6 +104,11 @@ export function sanitise(raw: unknown): State {
   for (const [k, v] of Object.entries(obj(r.contacts))) { const t = str(v, 160); if (CONTACT_IDS.has(k) && t.trim()) out.contacts[k] = t }
   out.domain = str(r.domain, 253)
   out.assets = sanitiseAssets(r.assets)
+  out.onboarded = r.onboarded === true
+  const em = str(r.itEmail, 120).trim()
+  out.itEmail = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(em) ? em : ''
+  const ls = Number(r.lastSec)
+  out.lastSec = Number.isInteger(ls) && ls >= 1 && ls <= 20 ? ls : 0
   const m = obj(r.meta)
   out.meta = { name: str(m.name, 200), by: str(m.by, 200), date: ISO_DATE.test(String(m.date ?? '')) ? String(m.date) : localDate() }
   return out

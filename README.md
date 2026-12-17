@@ -15,6 +15,13 @@ A cyber readiness self-assessment for UK GP practices, covering the five **Cyber
 - Works offline once loaded, as an installable PWA.
 - Has no backend, no cookies, no analytics and no patient data. A strict CSP is set in `vercel.json`.
 
+## Welcoming features (v1.5)
+- **First-visit welcome**: three skippable screens explain what the app does and that answers stay in the browser, then offer a quick start or the full check.
+- **Quick start** (`#quick`): the 9 Priority 1 questions (automatic fails and mandatory items) on one screen.
+- **Welcome back**: the home screen picks up the section you were last on.
+- **Tap to explain**: terms such as MFA, DSPT, firewall and DMARC show a plain-English meaning when tapped (`src/data/glossary.ts`).
+- **Send to your IT supplier**: writes an email for one gap or all of them (Priority 1 or all), opened in the practice's own email app, or copied or downloaded when it is too long for a mail link.
+
 ## Tools (v1.3)
 - **Threat lens:** links every answer to the six attack types hitting UK health and care now (ransomware, AI-written phishing, account takeover, website hijack and spoofing, supplier breach, service disruption), each with a cited source, and grades exposure as Exposed, Partly protected or Protected.
 - **Email spoofing check** (`#email`): reads a domain's public SPF, DMARC, MTA-STS and DNSSEC status through DNS-over-HTTPS (Cloudflare, with Google as a fallback) and explains each fix in plain English. Only the domain name is sent.
