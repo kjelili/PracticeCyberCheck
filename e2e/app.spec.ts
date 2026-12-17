@@ -311,3 +311,10 @@ test('outage drill records notes and gaps and produces both PDFs', async ({ page
   await expect(page.getByLabel('ICB GP IT service desk')).toHaveValue('0191 000 0000')
   await expect(page.getByLabel('Facilitator')).toHaveValue('Practice manager')
 })
+
+test('footer shows how to get in touch', async ({ page }) => {
+  const f = page.locator('footer')
+  await expect(f.getByText(/If you need further help with readiness against cyber attack/)).toBeVisible()
+  await expect(f.getByRole('link', { name: '+44 7936 954484' })).toHaveAttribute('href', 'tel:+447936954484')
+  await expect(f.getByRole('link', { name: 'contact@kjelili.com' })).toHaveAttribute('href', 'mailto:contact@kjelili.com')
+})

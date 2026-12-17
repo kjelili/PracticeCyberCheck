@@ -20,7 +20,7 @@ export function Privacy() {
       <h2>Removing your data</h2>
       <p>Choose <em>Start again</em> to clear your answers, or clear this site's data in your browser settings.</p>
       <h2>Contact</h2>
-      <p>Questions about privacy: <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com).</p>
+      <p>Phone <a href="tel:+447936954484">+44 7936 954484</a> or email <a href="mailto:contact@kjelili.com">contact@kjelili.com</a>. If you contact us, we use your name and contact details only to reply to you, and we keep them no longer than we need to.</p>
       <p><a href="#">Back to the assessment</a></p>
     </main>
   )
@@ -45,7 +45,7 @@ export function AccessibilityStatement() {
         <li>The generated PDF action plan is not yet a fully tagged, accessible PDF. All of its content is also available on the web page.</li>
       </ul>
       <h2>Feedback</h2>
-      <p>If you find a problem, email <a href="mailto:kjelili@gmail.com">kjelili@gmail.com</a> (kjelili@gmail.com). We aim to reply within 5 working days.</p>
+      <p>If you find a problem, email <a href="mailto:contact@kjelili.com">contact@kjelili.com</a> or phone <a href="tel:+447936954484">+44 7936 954484</a>. We aim to reply within 5 working days.</p>
       <p><a href="#">Back to the assessment</a></p>
     </main>
   )

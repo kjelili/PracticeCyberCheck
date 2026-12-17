@@ -262,6 +262,7 @@ export default function App() {
           ) : <Home state={state} result={result} firstOpen={firstOpen} />}
 
         <footer className="foot">
+          <p className="contact-line">If you need further help with readiness against cyber attack, contact us. Phone: <a href="tel:+447936954484">+44 7936 954484</a>. Email: <a href="mailto:contact@kjelili.com">contact@kjelili.com</a>.</p>
           <p>Independent self-assessment aid. Not Cyber Essentials certification, and not affiliated with the NHS, NCSC or IASME. <a href="#privacy">Privacy</a>. <a href="#accessibility">Accessibility</a>.</p>
         </footer>
       </div>
